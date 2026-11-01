@@ -129,10 +129,18 @@ MSYS_NO_PATHCONV=1 docker run --rm \
   sonarsource/sonar-scanner-cli:12.3.0.4285_8.1.0
 ```
 
+## Code coverage (backend)
+
+`backend/pom.xml` now includes the `jacoco-maven-plugin`, bound to run during `./mvnw test`:
+`prepare-agent` instruments the JVM running the tests, and the `report` execution (bound to the
+`test` phase) writes `target/site/jacoco/jacoco.xml`. `sonar.coverage.jacoco.xmlReportPaths` (also in
+`pom.xml`) points the backend's `sonar:sonar` scan at that file, so the next scan will show real
+coverage instead of 0%.
+
 ## Known limitations
 
-- No code coverage is wired up (no Jacoco plugin for the backend, no coverage reporter for the
-  frontend), so SonarQube will show 0% coverage until that's added separately.
+- No coverage reporter for the frontend yet — there's no test suite to generate coverage from (issue:
+  add a test runner, e.g. Vitest, first).
 - Not integrated into CI yet (issue #12 is still open and separate from this).
 - `sonarqube/compose.yaml` uses fixed `sonarqube`/`sonarqube` dev credentials for SonarQube's own
   internal Postgres — fine for a local, non-internet-exposed dev tool; would need real secrets
@@ -140,6 +148,6 @@ MSYS_NO_PATHCONV=1 docker run --rm \
 
 ## Recommended next task
 
-Both scans have been run and verified, each on its own project dashboard. Next: issue #12 (CI) could
-wire this into the pipeline; separately, adding Jacoco (backend) and a coverage reporter (frontend)
-would make the coverage numbers meaningful instead of 0%.
+Both scans have been run and verified, each on its own project dashboard, and backend coverage is now
+wired up via JaCoCo. Next: issue #12 (CI) could wire this into the pipeline; separately, adding a
+frontend test runner and coverage reporter would make the frontend's coverage number meaningful too.
