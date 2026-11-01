@@ -1,0 +1,9 @@
+services:
+  postgres:
+    image: 'postgres:17-alpine'
+    environment:
+      - 'POSTGRES_DB=learning_platform'
+      - 'POSTGRES_USER=learning_platform'
+      - 'POSTGRES_PASSWORD=learning_platform'
+    ports:
+      - '5432'

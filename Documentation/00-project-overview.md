@@ -40,15 +40,17 @@ GDPR/EU compliance and WCAG 2.2 AA accessibility as hard requirements throughout
   `admin`, `teacher`, and `student` areas (see `CLAUDE.md` §6 for the full route list). Errors are
   returned as RFC 7807 Problem Details.
 - **Frontend:** React 19 + TypeScript, built with Vite.
-- **Planned, not yet built:** PostgreSQL with Flyway migrations, Docker Compose for local dev,
-  authentication/authorization, and everything in Phases 1–6 and most of Phase 8 (see Roadmap below).
+- **Database:** PostgreSQL via Spring Data JPA, with Flyway-managed migrations; Docker Compose starts
+  Postgres automatically for local dev (see `backend/compose.yaml`).
+- **Planned, not yet built:** authentication/authorization, CI, and everything else in Phases 2–6 and
+  most of Phase 8 (see Roadmap below).
 
 ## Roadmap (from `CLAUDE.md` §10)
 
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Repository audit | Done — no starter code existed; this repo was scaffolded from scratch |
-| 1 | Foundation (DB, migrations, CI, error handling) | Not started |
+| 1 | Foundation (DB, migrations, CI, error handling) | In progress — PostgreSQL + Flyway + Docker Compose done; CI still open (issue #12) |
 | 2 | Authentication and authorization | Not started |
 | 3 | Courses, users, enrollment | Not started |
 | 4 | Scheduling and content (lessons, Zoom, makeup) | Not started |
@@ -73,19 +75,22 @@ deliberately not done yet" below.
 - Contact form (`POST /api/v1/public/contact`)
 - A responsive React/TypeScript site consuming all of the above, with light/dark theme support,
   accessible forms, and loading/empty/error/success states throughout.
+- **PostgreSQL + Flyway persistence** for courses and articles (replacing the original in-memory seed
+  data), with Docker Compose starting Postgres automatically for local dev.
 
 Each of these is written up individually in `Documentation/tasks/`.
 
 ## What's deliberately not done yet
 
-- **No database.** Course and article data is seeded in-memory in the backend (see the `TODO` comments
-  in `CourseService` and `ArticleService`). Nothing persists across a restart.
 - **No authentication.** Every endpoint built so far is genuinely public; there is no login yet.
-- **No CMS admin UI.** Articles and courses can't be edited through the product — only through code.
-- **Trial bookings and contact messages are only logged**, not stored or emailed to staff.
-- **No Arabic/German translations yet** — the demo is English-only; `course_translations` and
-  `article_translations` from the data model are not implemented.
-- **No Docker Compose / CI** — those are Phase 1 foundation work, intentionally deferred.
+- **No CMS admin UI.** Articles and courses can't be edited through the product — only through Flyway
+  migrations.
+- **Trial bookings and contact messages are only logged**, not stored or emailed to staff — there is
+  no `trial_bookings` table yet (issue #6).
+- **No Arabic/German translations yet** — the demo is English-only; the `course_translations`/
+  `article_translations` tables exist and are populated, but the service layer hardcodes reading the
+  `"en"` row only (issue #8).
+- **No CI** — issue #12, still open.
 
 None of this is an oversight; it's the cost of building a demo-able public site before the foundation
 phases. Continuing past the demo means going back to Phase 1 (database, migrations, CI) before Phase 7

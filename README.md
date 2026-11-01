@@ -8,25 +8,27 @@ payments, and a public marketing site — for students, teachers, and admins.
 
 ## Current status
 
-This repository currently implements a **demo slice of Phase 7 (Public Website)**: a public marketing
-site (course catalog, news, trial booking, contact) backed by a minimal API with in-memory seed data.
-Authentication, persistence, payments, scheduling, and the full CMS are not built yet — see
-[`Documentation/00-project-overview.md`](./Documentation/00-project-overview.md) for the full roadmap
-and what's intentionally out of scope for now.
+This repository currently implements a **demo slice of Phase 7 (Public Website)** on top of a real
+PostgreSQL + Flyway foundation: a public marketing site (course catalog, news, trial booking, contact)
+backed by a REST API with persisted seed data. Authentication, payments, scheduling, and the full CMS
+are not built yet — see [`Documentation/00-project-overview.md`](./Documentation/00-project-overview.md)
+for the full roadmap and what's intentionally out of scope for now.
 
 ## Tech stack
 
 - **Backend:** Java 25, Spring Boot 4, Maven
 - **Frontend:** React 19, TypeScript, Vite
-- **Planned:** PostgreSQL + Flyway, Docker Compose (see `CLAUDE.md` Phase 1)
+- **Database:** PostgreSQL + Flyway, via Docker Compose for local dev
 
 ## Running locally
 
 ### Backend
 
+Requires Docker running locally (Docker Compose auto-starts Postgres for you).
+
 ```bash
 cd backend
-./mvnw spring-boot:run
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
 Starts on `http://localhost:8080`. Health check: `GET /actuator/health`.
@@ -46,8 +48,8 @@ Starts on `http://localhost:5173` and calls the backend at the URL in `.env.loca
 ### Tests
 
 ```bash
-cd backend && ./mvnw test
-cd frontend && npm run build   # type-checks; no test suite yet
+cd backend && ./mvnw test       # also requires Docker (Testcontainers)
+cd frontend && npm run build    # type-checks; no test suite yet
 ```
 
 ## Project structure

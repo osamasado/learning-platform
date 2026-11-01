@@ -1,54 +1,54 @@
 package com.learningplatform.backend.article;
 
-import java.time.LocalDate;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.NoSuchElementException;
 
 import org.springframework.stereotype.Service;
 
+import lombok.RequiredArgsConstructor;
+
 /**
- * TODO(Phase 7 CMS): replace this in-memory list with PostgreSQL-backed
- * `articles`/`article_translations` tables and admin authoring once the CMS
- * is built. This seed data exists only to support the public-site demo.
+ * TODO(Phase 7 i18n, issue #8): this service only ever reads the "en"
+ * translation. Once locale support lands, accept the requested locale
+ * instead of hardcoding {@link #DEFAULT_LOCALE}.
  */
 @Service
+@RequiredArgsConstructor
 public class ArticleService {
 
-    private final Map<String, ArticleDetailDto> articlesBySlug = new LinkedHashMap<>();
+    private static final String DEFAULT_LOCALE = "en";
 
-    public ArticleService() {
-        seed("new-term-starts-january",
-                "New Term Starts in January",
-                "Enrollment is now open for our January term across all languages.",
-                "We're excited to open enrollment for the January term. Classes are available in Arabic, "
-                        + "English, and German, across beginner through advanced levels. Spots are limited "
-                        + "in each cohort to keep class sizes small and conversation-focused.",
-                LocalDate.of(2026, 11, 1));
-        seed("free-trial-lesson-offer",
-                "Book a Free Trial Lesson",
-                "Not sure which course fits you best? Book a free trial lesson with one of our teachers.",
-                "Choosing the right course can be hard. That's why every prospective student can book a "
-                        + "free, no-obligation trial lesson with one of our teachers before enrolling.",
-                LocalDate.of(2026, 10, 15));
-    }
-
-    private void seed(String slug, String title, String excerpt, String body, LocalDate publishedOn) {
-        articlesBySlug.put(slug, new ArticleDetailDto(slug, title, excerpt, body, publishedOn));
-    }
+    private final ArticleRepository articleRepository;
 
     public List<ArticleSummaryDto> listPublishedArticles() {
-        return articlesBySlug.values().stream()
-                .map(a -> new ArticleSummaryDto(a.slug(), a.title(), a.excerpt(), a.publishedOn()))
+        return articleRepository.findByStatusWithTranslations(ArticleStatus.PUBLISHED).stream()
+                .map(this::toSummaryDto)
                 .toList();
     }
 
     public ArticleDetailDto getBySlug(String slug) {
-        ArticleDetailDto article = articlesBySlug.get(slug);
-        if (article == null) {
-            throw new NoSuchElementException("No article found with slug '" + slug + "'");
-        }
-        return article;
+        Article article = articleRepository.findBySlugAndStatusWithTranslations(slug, ArticleStatus.PUBLISHED)
+                .orElseThrow(() -> new NoSuchElementException("No article found with slug '" + slug + "'"));
+        return toDetailDto(article);
+    }
+
+    private ArticleTranslation translationOf(Article article) {
+        return article.getTranslations().stream()
+                .filter(t -> t.getLocale().equals(DEFAULT_LOCALE))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Article '" + article.getSlug() + "' has no '" + DEFAULT_LOCALE + "' translation"));
+    }
+
+    private ArticleSummaryDto toSummaryDto(Article article) {
+        ArticleTranslation translation = translationOf(article);
+        return new ArticleSummaryDto(article.getSlug(), translation.getTitle(), translation.getExcerpt(),
+                article.getPublishedOn());
+    }
+
+    private ArticleDetailDto toDetailDto(Article article) {
+        ArticleTranslation translation = translationOf(article);
+        return new ArticleDetailDto(article.getSlug(), translation.getTitle(), translation.getExcerpt(),
+                translation.getBody(), article.getPublishedOn());
     }
 }
