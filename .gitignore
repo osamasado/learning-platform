@@ -1,0 +1,9 @@
+# OS / editor noise not already covered by backend/.gitignore or frontend/.gitignore
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local env overrides
+.env
+.env.local

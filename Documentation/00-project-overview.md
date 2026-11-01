@@ -1,0 +1,92 @@
+# Learning Platform — Project Overview
+
+## What this is
+
+An online language-learning platform connecting students, teachers, and admins around live,
+scheduled lessons — plus a public marketing site to attract new students. Students browse a course
+catalog, enroll and pay, attend scheduled lessons (via Zoom), complete graded assignments, and track
+their progress. Teachers run the courses they're assigned to: scheduling lessons, authoring content
+and assignments, and grading. Admins manage the whole operation: users, courses, enrollments,
+payments, and the public site's content.
+
+The product spec (`CLAUDE.md` at the repo root) targets Arabic (RTL), English, and German users, with
+GDPR/EU compliance and WCAG 2.2 AA accessibility as hard requirements throughout.
+
+## Who uses it
+
+| Role | What they do |
+|---|---|
+| **Visitor** (not logged in) | Browses the public course catalog and news, books a free trial lesson, sends a contact message |
+| **Student** | Enrolls and pays for courses, attends lessons, completes assignments, tracks progress, views payment history |
+| **Teacher** | Manages lessons and content for assigned courses, authors assignments, grades submissions |
+| **Admin** | Manages users, courses, teacher assignments, enrollments, payments, trial bookings, and public-site articles |
+
+## Core domain concepts
+
+- **Course** — a language course with teachers assigned to it, lessons, and translated metadata.
+- **Enrollment** — a student's relationship to a course; becomes active once payment is verified.
+- **Lesson** — a scheduled session (with a Zoom meeting URL) belonging to a course, with ordered
+  content and an availability mode; can be cancelled or replaced by a makeup lesson.
+- **Assignment** — attached to a lesson, made of auto-graded and/or manually graded questions; can be
+  required to unlock the next lesson, and may allow multiple attempts.
+- **Attempt** — a student's submission of an assignment, scored and optionally given teacher feedback.
+- **Payment** — tied to an enrollment; a provider webhook (verified and idempotent) is what actually
+  activates the enrollment, never the checkout redirect alone.
+- **Article / Trial booking** — public-site content and lead capture, independent of the course domain.
+
+## How it's built
+
+- **Backend:** Java 25, Spring Boot 4, Maven. REST API under `/api/v1`, split into `public`, `auth`,
+  `admin`, `teacher`, and `student` areas (see `CLAUDE.md` §6 for the full route list). Errors are
+  returned as RFC 7807 Problem Details.
+- **Frontend:** React 19 + TypeScript, built with Vite.
+- **Planned, not yet built:** PostgreSQL with Flyway migrations, Docker Compose for local dev,
+  authentication/authorization, and everything in Phases 1–6 and most of Phase 8 (see Roadmap below).
+
+## Roadmap (from `CLAUDE.md` §10)
+
+| Phase | Scope | Status |
+|---|---|---|
+| 0 | Repository audit | Done — no starter code existed; this repo was scaffolded from scratch |
+| 1 | Foundation (DB, migrations, CI, error handling) | Not started |
+| 2 | Authentication and authorization | Not started |
+| 3 | Courses, users, enrollment | Not started |
+| 4 | Scheduling and content (lessons, Zoom, makeup) | Not started |
+| 5 | Assignments and progress | Not started |
+| 6 | Payments | Not started |
+| **7** | **Public website and CMS** | **In progress — demo slice built, see below** |
+| 8 | Notifications and production readiness | Not started |
+
+### Why Phase 7 first
+
+The plan in `CLAUDE.md` runs Phases 0–6 before the public site. For this repository, Phase 7 was
+pulled forward on purpose: a public marketing site is the fastest way to put something real in front
+of the customer for a demo, and it has no dependency on auth, payments, or persistence to be
+meaningful. Phases 0–6 still need to happen before this becomes a real product — see "What's
+deliberately not done yet" below.
+
+## What's built so far (Phase 7 demo slice)
+
+- Public course catalog (`GET /api/v1/public/courses`, `GET /api/v1/public/courses/{slug}`)
+- Public news/articles (`GET /api/v1/public/articles`, `GET /api/v1/public/articles/{slug}`)
+- Trial lesson booking (`POST /api/v1/public/trial-bookings`)
+- Contact form (`POST /api/v1/public/contact`)
+- A responsive React/TypeScript site consuming all of the above, with light/dark theme support,
+  accessible forms, and loading/empty/error/success states throughout.
+
+Each of these is written up individually in `Documentation/tasks/`.
+
+## What's deliberately not done yet
+
+- **No database.** Course and article data is seeded in-memory in the backend (see the `TODO` comments
+  in `CourseService` and `ArticleService`). Nothing persists across a restart.
+- **No authentication.** Every endpoint built so far is genuinely public; there is no login yet.
+- **No CMS admin UI.** Articles and courses can't be edited through the product — only through code.
+- **Trial bookings and contact messages are only logged**, not stored or emailed to staff.
+- **No Arabic/German translations yet** — the demo is English-only; `course_translations` and
+  `article_translations` from the data model are not implemented.
+- **No Docker Compose / CI** — those are Phase 1 foundation work, intentionally deferred.
+
+None of this is an oversight; it's the cost of building a demo-able public site before the foundation
+phases. Continuing past the demo means going back to Phase 1 (database, migrations, CI) before Phase 7
+can be finished for real (CMS administration, SEO metadata, translations).
