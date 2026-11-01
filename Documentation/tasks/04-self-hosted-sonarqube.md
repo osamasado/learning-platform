@@ -57,17 +57,15 @@ this machine that was sufficient; SonarQube started and reported `"status":"UP"`
   to `"status":"UP"`, confirming SonarQube (not just its reverse proxy) fully booted, including its
   internal Elasticsearch.
 
-### What was *not* verified, and why
+### First scan — completed by the project owner
 
-Running an actual `./mvnw sonar:sonar` analysis against the server needs an authenticated token, which
-requires either changing the default `admin`/`admin` password and generating a token through the UI,
-or calling the token-generation API with those default credentials. The latter is exactly the kind of
-"authenticate with default/shared credentials" action this project's own working instructions (and
-this session's tooling) treat as something to not script — consistent with how this task's scope was
-written from the start ("Document the one-time manual setup... since that can't be safely scripted
-with default credentials"). So: **the server is confirmed up and healthy, but a full scan has not
-been run in this session.** That first scan is a manual one-time step — see below — and whoever runs
-it should confirm it actually completes and a project page appears before treating this as fully done.
+Generating a token requires changing the default `admin`/`admin` password and creating one through the
+UI (or the token-generation API with those credentials) — that's exactly the kind of
+"authenticate with default/shared credentials" action this project's working instructions treat as
+something not to script, so it was left as a manual step. The project owner completed it: logged in,
+set a new password, generated a user token, and ran both scans below successfully. The
+`learning-platform` project now exists on the server with results from both the backend and frontend
+analyses merged into one dashboard.
 
 ## One-time manual setup (do this before the first scan)
 
@@ -103,9 +101,23 @@ docker run --rm \
 
 This reads the root `sonar-project.properties` automatically (mounted at `/usr/src`).
 
+**On Windows, if running this from Git Bash:** Git Bash auto-converts POSIX-style paths in command
+arguments to Windows paths, which mangles `/usr/src` into something like
+`C:/Program Files/Git/usr/src` before Docker ever sees it — so the container starts with an empty
+mount and the scanner fails with `You must define the following mandatory properties for 'Unknown':
+sonar.projectKey` (it never found `sonar-project.properties`). Fix by disabling that conversion for
+the command:
+
+```bash
+MSYS_NO_PATHCONV=1 docker run --rm \
+  -e SONAR_HOST_URL=http://host.docker.internal:9000 \
+  -e SONAR_TOKEN=$SONAR_TOKEN \
+  -v "$(pwd):/usr/src" \
+  sonarsource/sonar-scanner-cli:12.3.0.4285_8.1.0
+```
+
 ## Known limitations
 
-- No scan has actually been run end-to-end yet (see above) — that's the project owner's next step.
 - No code coverage is wired up (no Jacoco plugin for the backend, no coverage reporter for the
   frontend), so SonarQube will show 0% coverage until that's added separately.
 - Not integrated into CI yet (issue #12 is still open and separate from this).
@@ -115,7 +127,6 @@ This reads the root `sonar-project.properties` automatically (mounted at `/usr/s
 
 ## Recommended next task
 
-Project owner: complete the one-time login/token setup above and run the first analysis for real,
-then confirm the project dashboard looks right. After that, issue #12 (CI) could wire this into the
-pipeline; separately, adding Jacoco (backend) and a coverage reporter (frontend) would make the
-coverage numbers meaningful instead of 0%.
+Both scans have been run and verified on the project dashboard. Next: issue #12 (CI) could wire this
+into the pipeline; separately, adding Jacoco (backend) and a coverage reporter (frontend) would make
+the coverage numbers meaningful instead of 0%.
