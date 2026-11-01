@@ -42,6 +42,8 @@ GDPR/EU compliance and WCAG 2.2 AA accessibility as hard requirements throughout
 - **Frontend:** React 19 + TypeScript, built with Vite.
 - **Database:** PostgreSQL via Spring Data JPA, with Flyway-managed migrations; Docker Compose starts
   Postgres automatically for local dev (see `backend/compose.yaml`).
+- **Code analysis:** self-hosted SonarQube (see `sonarqube/compose.yaml`) — self-hosted rather than
+  SonarCloud because this repo is private and SonarCloud's free tier requires public repos.
 - **Planned, not yet built:** authentication/authorization, CI, and everything else in Phases 2–6 and
   most of Phase 8 (see Roadmap below).
 

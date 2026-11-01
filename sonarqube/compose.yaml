@@ -1,0 +1,54 @@
+# Self-hosted SonarQube Community Edition, used because this repo is
+# private and SonarCloud's free plan only analyzes public repositories.
+# Not merged into backend/compose.yaml on purpose: this is a standalone
+# dev tool for the whole repo (backend + frontend), not something the
+# Spring Boot app itself needs running to boot.
+services:
+  sonarqube:
+    image: 'sonarqube:26.10.0.133078-community'
+    depends_on:
+      - sonarqube-db
+    environment:
+      - 'SONAR_JDBC_URL=jdbc:postgresql://sonarqube-db:5432/sonarqube'
+      - 'SONAR_JDBC_USERNAME=sonarqube'
+      - 'SONAR_JDBC_PASSWORD=sonarqube'
+    ports:
+      - '9000:9000'
+    volumes:
+      - 'sonarqube_data:/opt/sonarqube/data'
+      - 'sonarqube_extensions:/opt/sonarqube/extensions'
+      - 'sonarqube_logs:/opt/sonarqube/logs'
+    # NOTE: the official vm.max_map_count=262144 sysctl (required by the
+    # bundled Elasticsearch, see
+    # https://docs.sonarsource.com/sonarqube/latest/requirements/system-requirements/)
+    # is deliberately NOT set here as a per-container `sysctls:` override —
+    # on Docker Desktop (WSL2), that sysctl isn't namespaced per-container,
+    # so attempting it fails container creation outright with
+    # "sysctl ... is not in a separate kernel namespace" rather than just
+    # being a no-op. If Elasticsearch's bootstrap checks fail on your host
+    # because of this, raise it on the Docker Desktop WSL2 VM instead:
+    # `wsl -d docker-desktop sysctl -w vm.max_map_count=262144` (resets on
+    # Docker Desktop restart; add it to that distro's /etc/sysctl.conf to
+    # persist it).
+    ulimits:
+      nofile:
+        soft: 131072
+        hard: 131072
+      nproc:
+        soft: 8192
+        hard: 8192
+
+  sonarqube-db:
+    image: 'postgres:17-alpine'
+    environment:
+      - 'POSTGRES_DB=sonarqube'
+      - 'POSTGRES_USER=sonarqube'
+      - 'POSTGRES_PASSWORD=sonarqube'
+    volumes:
+      - 'sonarqube_db_data:/var/lib/postgresql/data'
+
+volumes:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:
+  sonarqube_db_data:
