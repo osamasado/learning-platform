@@ -1,7 +1,5 @@
 package com.learningplatform.backend.trial;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -10,22 +8,21 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 
 /**
- * TODO(Phase 4/7): persist bookings to the `trial_bookings` table, rate-limit
- * this endpoint, and notify staff. For the public-site demo this only
- * validates the request and logs it.
+ * TODO(Phase 7, issue #9): rate-limit this endpoint per CLAUDE.md §7.
  */
 @RestController
 @RequestMapping("/api/v1/public/trial-bookings")
+@RequiredArgsConstructor
 public class TrialBookingController {
 
-    private static final Logger log = LoggerFactory.getLogger(TrialBookingController.class);
+    private final TrialBookingService trialBookingService;
 
     @PostMapping
     public ResponseEntity<Void> bookTrial(@Valid @RequestBody TrialBookingRequest request) {
-        log.info("Trial booking request received for course '{}' from {}", request.interestedCourseSlug(),
-                request.email());
+        trialBookingService.bookTrial(request);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 }
