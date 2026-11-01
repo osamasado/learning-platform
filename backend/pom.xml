@@ -28,6 +28,8 @@
 	</scm>
 	<properties>
 		<java.version>25</java.version>
+		<sonar.projectKey>learning-platform</sonar.projectKey>
+		<sonar.projectName>Learning Platform</sonar.projectName>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -112,6 +114,11 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+			<plugin>
+				<groupId>org.sonarsource.scanner.maven</groupId>
+				<artifactId>sonar-maven-plugin</artifactId>
+				<version>5.1.0.4751</version>
 			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
