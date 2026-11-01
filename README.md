@@ -1,5 +1,7 @@
 # Learning Platform
 
+[![CI](https://github.com/osamasado/learning-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/osamasado/learning-platform/actions/workflows/ci.yml)
+
 An online language-learning platform: course catalog, live lessons, assignments with auto-grading,
 payments, and a public marketing site — for students, teachers, and admins.
 
