@@ -77,6 +77,8 @@ deliberately not done yet" below.
   accessible forms, and loading/empty/error/success states throughout.
 - **PostgreSQL + Flyway persistence** for courses and articles (replacing the original in-memory seed
   data), with Docker Compose starting Postgres automatically for local dev.
+- **Trial bookings and contact messages are persisted** (not just logged), each enqueuing a pending
+  staff notification.
 
 Each of these is written up individually in `Documentation/tasks/`.
 
@@ -85,8 +87,9 @@ Each of these is written up individually in `Documentation/tasks/`.
 - **No authentication.** Every endpoint built so far is genuinely public; there is no login yet.
 - **No CMS admin UI.** Articles and courses can't be edited through the product — only through Flyway
   migrations.
-- **Trial bookings and contact messages are only logged**, not stored or emailed to staff — there is
-  no `trial_bookings` table yet (issue #6).
+- **No email is actually sent yet.** Trial bookings and contact messages are persisted (`trial_bookings`
+  and a generic `notifications` table), but nothing delivers the `pending` notifications — that's
+  Phase 8 (no SMTP credentials exist to build against yet).
 - **No Arabic/German translations yet** — the demo is English-only; the `course_translations`/
   `article_translations` tables exist and are populated, but the service layer hardcodes reading the
   `"en"` row only (issue #8).

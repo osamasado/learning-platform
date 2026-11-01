@@ -17,4 +17,6 @@ public interface CourseRepository extends JpaRepository<Course, UUID> {
     @Query("SELECT c FROM Course c LEFT JOIN FETCH c.translations "
             + "WHERE c.slug = :slug AND c.status = :status")
     Optional<Course> findBySlugAndStatusWithTranslations(@Param("slug") String slug, @Param("status") String status);
+
+    Optional<Course> findBySlugAndStatus(String slug, String status);
 }
