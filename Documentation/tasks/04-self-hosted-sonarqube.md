@@ -12,22 +12,27 @@ Docker Compose keeps the repo private at no cost.
   SonarQube's internal metadata (deliberately **not** sharing the app's `backend/compose.yaml`
   Postgres — SonarQube's schema has nothing to do with the application's, and mixing them would make
   both harder to reason about and reset independently).
-- `backend/pom.xml`: added the `sonar-maven-plugin` and a stable `sonar.projectKey`/`sonar.projectName`,
-  so `./mvnw sonar:sonar` analyzes the Java backend with full, accurate classpath/binaries information
-  (the thing a Maven-aware plugin does far better than a generic scanner guessing at a classpath).
+- `backend/pom.xml`: added the `sonar-maven-plugin` and a stable `sonar.projectKey`/`sonar.projectName`
+  (`learning-platform-backend`), so `./mvnw sonar:sonar` analyzes the Java backend with full, accurate
+  classpath/binaries information (the thing a Maven-aware plugin does far better than a generic scanner
+  guessing at a classpath).
 - `sonar-project.properties` (repo root): scopes a **separate** generic-scanner pass to
-  `frontend/src` only, using the **same** `sonar.projectKey` as the backend's Maven analysis, so
-  SonarQube merges both languages into one project dashboard instead of creating two unrelated
-  projects.
+  `frontend/src` only, under its own project key (`learning-platform-frontend`).
 
-## Why two different analysis mechanisms for one project
+## Two separate SonarQube projects, one per language
+
+Backend and frontend are analyzed as **two distinct SonarQube projects** (`learning-platform-backend`
+and `learning-platform-frontend`), not merged into one dashboard. This was a deliberate choice: each
+language's issues, quality gate, and history are easier to review independently, and a failing quality
+gate on one doesn't get lost in the noise of the other.
 
 Java analysis benefits enormously from the Maven plugin knowing the exact compiled classes and
 dependency classpath — that's what makes bytecode-level and some dataflow checks possible. A generic
 CLI scanner can analyze Java too, but only by being handed `sonar.java.binaries`/`sonar.java.libraries`
 by hand, which is fragile and easy to let drift from the real build. TypeScript/React source doesn't
 have that problem — the generic scanner analyzes it directly from source with no compiled-artifact
-step needed. So: Maven plugin for `backend/`, generic scanner for `frontend/`, same project key.
+step needed. So: Maven plugin for `backend/`, generic scanner for `frontend/`, each with its own
+project key.
 
 ## A real environment issue hit while setting this up
 
@@ -63,19 +68,27 @@ Generating a token requires changing the default `admin`/`admin` password and cr
 UI (or the token-generation API with those credentials) — that's exactly the kind of
 "authenticate with default/shared credentials" action this project's working instructions treat as
 something not to script, so it was left as a manual step. The project owner completed it: logged in,
-set a new password, generated a user token, and ran both scans below successfully. The
-`learning-platform` project now exists on the server with results from both the backend and frontend
-analyses merged into one dashboard.
+set a new password, generated a user token, and ran both scans below successfully. Two separate
+projects now exist on the server — `learning-platform-backend` and `learning-platform-frontend` —
+each with its own dashboard.
 
 ## One-time manual setup (do this before the first scan)
 
 1. Open http://localhost:9000, log in with `admin` / `admin`.
 2. You'll be forced to set a new password immediately — do that.
-3. Create a project manually with the key `learning-platform` (matching `sonar.projectKey` in both
-   `backend/pom.xml` and the root `sonar-project.properties`), or just run the first analysis below and
-   let SonarQube auto-create the project from the incoming key.
-4. Generate a user token: **My Account → Security → Generate Token**. Copy it — it's shown once.
-5. Export it as an environment variable (never commit it):
+3. Create the two projects manually with keys `learning-platform-backend` and
+   `learning-platform-frontend` (matching `sonar.projectKey` in `backend/pom.xml` and the root
+   `sonar-project.properties` respectively), or just run the analyses below and let SonarQube
+   auto-create each project from its incoming key.
+4. Generate a user token: **My Account → Security → Generate Token**. Copy it — it's shown once. (One
+   token works for both scans; it's tied to your user account, not a specific project.)
+5. Store it locally (never commit it): copy `sonarqube/.env.local.example` to `sonarqube/.env.local`
+   (already gitignored) and paste your token into `SONAR_TOKEN=`. Then load it into your shell before
+   running a scan:
+   ```bash
+   set -a && source sonarqube/.env.local && set +a
+   ```
+   Or, for a one-off session instead of a file, just export it directly:
    ```bash
    export SONAR_TOKEN=<paste-token-here>
    ```
@@ -127,6 +140,6 @@ MSYS_NO_PATHCONV=1 docker run --rm \
 
 ## Recommended next task
 
-Both scans have been run and verified on the project dashboard. Next: issue #12 (CI) could wire this
-into the pipeline; separately, adding Jacoco (backend) and a coverage reporter (frontend) would make
-the coverage numbers meaningful instead of 0%.
+Both scans have been run and verified, each on its own project dashboard. Next: issue #12 (CI) could
+wire this into the pipeline; separately, adding Jacoco (backend) and a coverage reporter (frontend)
+would make the coverage numbers meaningful instead of 0%.
