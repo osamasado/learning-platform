@@ -52,11 +52,22 @@ cd backend && ./mvnw test       # also requires Docker (Testcontainers)
 cd frontend && npm run build    # type-checks; no test suite yet
 ```
 
+### Code analysis (SonarQube)
+
+Self-hosted, since this repo is private and SonarCloud's free plan requires public repos. See
+[`Documentation/tasks/04-self-hosted-sonarqube.md`](./Documentation/tasks/04-self-hosted-sonarqube.md)
+for the one-time setup and how to run a scan.
+
+```bash
+cd sonarqube && docker compose up -d   # http://localhost:9000
+```
+
 ## Project structure
 
 ```
 backend/         Spring Boot REST API
 frontend/         React + TypeScript single-page app
+sonarqube/        Self-hosted SonarQube Docker Compose setup
 Documentation/    Project overview, architecture notes, per-task write-ups
 CLAUDE.md         Full product requirements specification
 ```
