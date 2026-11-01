@@ -28,8 +28,8 @@
 	</scm>
 	<properties>
 		<java.version>25</java.version>
-		<sonar.projectKey>learning-platform</sonar.projectKey>
-		<sonar.projectName>Learning Platform</sonar.projectName>
+		<sonar.projectKey>learning-platform-backend</sonar.projectKey>
+		<sonar.projectName>Learning Platform Backend</sonar.projectName>
 	</properties>
 	<dependencies>
 		<dependency>
