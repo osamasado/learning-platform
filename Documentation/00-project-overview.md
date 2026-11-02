@@ -53,7 +53,7 @@ GDPR/EU compliance and WCAG 2.2 AA accessibility as hard requirements throughout
 |---|---|---|
 | 0 | Repository audit | Done — no starter code existed; this repo was scaffolded from scratch |
 | 1 | Foundation (DB, migrations, CI, error handling) | In progress — PostgreSQL + Flyway + Docker Compose and CI (issue #12) done |
-| 2 | Authentication and authorization | In progress — SecurityConfig/User foundation (#21) and login/logout (#22) done; activation, password reset, `/me`, RBAC, security tests still open (#23-#27) |
+| 2 | Authentication and authorization | In progress — SecurityConfig/User foundation (#21), login/logout (#22), and `/me` (#25) done; activation, password reset, RBAC, security tests still open (#23, #24, #26, #27) |
 | 3 | Courses, users, enrollment | Not started |
 | 4 | Scheduling and content (lessons, Zoom, makeup) | Not started |
 | 5 | Assignments and progress | Not started |
