@@ -72,7 +72,7 @@ class AuthControllerTest {
         assertThat(session).isNotNull();
 
         // Not a 401 - the request was authenticated, it's just hitting a route nothing maps to yet.
-        mockMvc.perform(get("/api/v1/admin/does-not-exist-yet").session(session))
+        mockMvc.perform(get("/api/v1/does-not-exist-yet").session(session))
                 .andExpect(status().isNotFound());
     }
 
