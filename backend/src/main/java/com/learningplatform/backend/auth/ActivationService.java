@@ -33,6 +33,7 @@ import lombok.RequiredArgsConstructor;
 public class ActivationService {
 
     private static final Duration TOKEN_VALIDITY = Duration.ofHours(24);
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final UserRepository userRepository;
     private final ActivationTokenRepository activationTokenRepository;
@@ -68,7 +69,7 @@ public class ActivationService {
 
     private String generateToken() {
         byte[] bytes = new byte[32];
-        new SecureRandom().nextBytes(bytes);
+        SECURE_RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
