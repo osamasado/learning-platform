@@ -126,6 +126,18 @@
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
 			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<!-- Each distinct @SpringBootTest context combination (plain, +Transactional,
+					     +AutoConfigureMockMvc, @DataJpaTest, ...) gets its own cached context and
+					     Testcontainers Postgres container; stopping all of them at JVM shutdown can
+					     outrun Surefire's hardcoded 30s default on Docker Desktop/WSL2, force-killing
+					     the fork after tests already finished and passed. -->
+					<forkedProcessExitTimeoutInSeconds>120</forkedProcessExitTimeoutInSeconds>
+				</configuration>
+			</plugin>
+			<plugin>
 				<groupId>org.sonarsource.scanner.maven</groupId>
 				<artifactId>sonar-maven-plugin</artifactId>
 				<version>5.1.0.4751</version>
