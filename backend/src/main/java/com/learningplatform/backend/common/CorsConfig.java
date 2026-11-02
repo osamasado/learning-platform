@@ -7,9 +7,9 @@ import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Narrow CORS: only the configured frontend origin(s) may call the public
- * API from a browser. TODO: move the allowed origin(s) to environment-based
- * config per deployment (dev/staging/prod) once those profiles exist.
+ * Narrow CORS: only the configured frontend origin(s) may call the API from
+ * a browser. TODO: move the allowed origin(s) to environment-based config
+ * per deployment (dev/staging/prod) once those profiles exist.
  */
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
@@ -19,9 +19,13 @@ public class CorsConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/api/v1/public/**")
+        // Credentials must be allowed for the whole API, not just /public: authenticated
+        // routes (/auth, /me, /admin, /teacher, /student) need the session cookie carried
+        // cross-origin too.
+        registry.addMapping("/api/v1/**")
                 .allowedOrigins(allowedOrigins)
-                .allowedMethods("GET", "POST")
-                .allowedHeaders("*");
+                .allowedMethods("GET", "POST", "PATCH", "PUT", "DELETE")
+                .allowedHeaders("*")
+                .allowCredentials(true);
     }
 }
