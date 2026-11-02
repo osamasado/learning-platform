@@ -45,6 +45,9 @@ class AuthControllerTest {
     @Autowired
     private ActivationService activationService;
 
+    @Autowired
+    private PasswordResetService passwordResetService;
+
     private User persistUser(String email, String rawPassword, String role, String status) {
         User user = new User();
         user.setEmail(email);
@@ -188,6 +191,99 @@ class AuthControllerTest {
                         .content("""
                                 {"token":"not-a-real-token"}
                                 """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void forgotPasswordReturnsSameResponseForKnownAndUnknownEmail() throws Exception {
+        persistUser("has-account-forgot@example.com", "correct-password", Role.STUDENT, UserStatus.ACTIVE);
+
+        mockMvc.perform(post("/api/v1/auth/password/forgot")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"has-account-forgot@example.com"}
+                                """))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/v1/auth/password/forgot")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"no-such-account@example.com"}
+                                """))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void forgotPasswordIsRateLimited() throws Exception {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            mockMvc.perform(post("/api/v1/auth/password/forgot")
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"email":"rate-limited-reset@example.com"}
+                                    """))
+                    .andExpect(status().isNoContent());
+        }
+
+        mockMvc.perform(post("/api/v1/auth/password/forgot")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"rate-limited-reset@example.com"}
+                                """))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void resetPasswordWithValidTokenThenLoginWithNewPasswordSucceeds() throws Exception {
+        persistUser("reset-flow@example.com", "old-password", Role.STUDENT, UserStatus.ACTIVE);
+        String token = passwordResetService.requestReset("reset-flow@example.com");
+
+        mockMvc.perform(post("/api/v1/auth/password/reset")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token":"%s","newPassword":"brand-new-password"}
+                                """.formatted(token)))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody("reset-flow@example.com", "brand-new-password")))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody("reset-flow@example.com", "old-password")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void resetPasswordWithInvalidTokenReturnsBadRequest() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/password/reset")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token":"not-a-real-token","newPassword":"brand-new-password"}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void resetPasswordWithTooShortNewPasswordReturnsBadRequest() throws Exception {
+        persistUser("short-password@example.com", "correct-password", Role.STUDENT, UserStatus.ACTIVE);
+        String token = passwordResetService.requestReset("short-password@example.com");
+
+        mockMvc.perform(post("/api/v1/auth/password/reset")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token":"%s","newPassword":"short"}
+                                """.formatted(token)))
                 .andExpect(status().isBadRequest());
     }
 
