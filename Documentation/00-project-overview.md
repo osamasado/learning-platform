@@ -52,7 +52,7 @@ GDPR/EU compliance and WCAG 2.2 AA accessibility as hard requirements throughout
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Repository audit | Done — no starter code existed; this repo was scaffolded from scratch |
-| 1 | Foundation (DB, migrations, CI, error handling) | In progress — PostgreSQL + Flyway + Docker Compose done; CI still open (issue #12) |
+| 1 | Foundation (DB, migrations, CI, error handling) | In progress — PostgreSQL + Flyway + Docker Compose and CI (issue #12) done |
 | 2 | Authentication and authorization | Not started |
 | 3 | Courses, users, enrollment | Not started |
 | 4 | Scheduling and content (lessons, Zoom, makeup) | Not started |
@@ -95,8 +95,7 @@ Each of these is written up individually in `Documentation/tasks/`.
 - **No Arabic/German translations yet** — the demo is English-only; the `course_translations`/
   `article_translations` tables exist and are populated, but the service layer hardcodes reading the
   `"en"` row only (issue #8).
-- **No CI** — issue #12, still open.
 
 None of this is an oversight; it's the cost of building a demo-able public site before the foundation
-phases. Continuing past the demo means going back to Phase 1 (database, migrations, CI) before Phase 7
-can be finished for real (CMS administration, SEO metadata, translations).
+phases. Continuing past the demo means finishing the rest of Phase 1 and moving into Phase 2+ before
+Phase 7 can be finished for real (CMS administration, SEO metadata, translations).
