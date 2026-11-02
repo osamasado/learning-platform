@@ -32,6 +32,8 @@ public class AuthController {
     private final SecurityContextRepository securityContextRepository;
     private final LoginRateLimiter loginRateLimiter;
     private final ActivationService activationService;
+    private final PasswordResetService passwordResetService;
+    private final PasswordResetRateLimiter passwordResetRateLimiter;
 
     @PostMapping("/login")
     public ResponseEntity<Void> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest,
@@ -60,6 +62,21 @@ public class AuthController {
     @PostMapping("/activate")
     public ResponseEntity<Void> activate(@Valid @RequestBody ActivateRequest request) {
         activationService.activate(request.token());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/password/forgot")
+    public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        passwordResetRateLimiter.checkAllowed(request.email());
+        // Same 204 regardless of whether requestReset actually found an account - the
+        // response itself must not leak whether this email has one (CLAUDE.md §7).
+        passwordResetService.requestReset(request.email());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/password/reset")
+    public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordResetService.resetPassword(request.token(), request.newPassword());
         return ResponseEntity.noContent().build();
     }
 }
