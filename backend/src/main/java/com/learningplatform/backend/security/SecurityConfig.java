@@ -4,6 +4,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -19,13 +20,16 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * Deny-by-default replacement for the permissive Phase 7 demo config: only
- * the public catalog/trial/contact routes and the (not-yet-built) auth
- * endpoints stay open, everything else requires an authenticated session.
- * Login/logout, activation, and password reset themselves are separate
- * follow-up issues (#22-#24) built on top of this.
+ * the public catalog/trial/contact routes and the auth endpoints stay open.
+ * {@code /admin/**}, {@code /teacher/**}, and {@code /student/**} additionally
+ * require the matching role; everything else just requires an authenticated
+ * session. Per-resource ownership checks (teacher-course assignment, student
+ * enrollment) belong on the Phase 3+ endpoints themselves via
+ * {@code @PreAuthorize}, once those domain tables exist.
  */
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
@@ -39,6 +43,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/public/**", "/api/v1/auth/**", "/actuator/health")
                         .permitAll()
+                        .requestMatchers("/api/v1/admin/**").hasRole(Role.ADMIN.toUpperCase())
+                        .requestMatchers("/api/v1/teacher/**").hasRole(Role.TEACHER.toUpperCase())
+                        .requestMatchers("/api/v1/student/**").hasRole(Role.STUDENT.toUpperCase())
                         .anyRequest().authenticated())
                 .securityContext(context -> context.securityContextRepository(securityContextRepository))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))

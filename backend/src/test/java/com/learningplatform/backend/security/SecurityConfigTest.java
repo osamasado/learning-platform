@@ -1,6 +1,7 @@
 package com.learningplatform.backend.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -11,17 +12,44 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.learningplatform.backend.TestcontainersConfiguration;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
+@Transactional
 class SecurityConfigTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    private MockHttpSession loginAs(String email, String role) throws Exception {
+        userRepository.save(TestUsers.build(email, passwordEncoder.encode("correct-password"), role,
+                UserStatus.ACTIVE));
+
+        MvcResult result = mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"%s","password":"correct-password"}
+                                """.formatted(email)))
+                .andExpect(status().isNoContent())
+                .andReturn();
+        return (MockHttpSession) result.getRequest().getSession(false);
+    }
 
     @Test
     void publicEndpointIsAccessibleWithoutAuthentication() throws Exception {
@@ -57,5 +85,64 @@ class SecurityConfigTest {
     void stateChangingRequestOutsidePublicApiIsRejectedWithoutCsrfToken() throws Exception {
         mockMvc.perform(post("/api/v1/admin/does-not-exist-yet"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void adminRouteRejectsTeacherAndStudentRoles() throws Exception {
+        MockHttpSession teacherSession = loginAs("teacher-vs-admin@example.com", Role.TEACHER);
+        mockMvc.perform(get("/api/v1/admin/does-not-exist-yet").session(teacherSession))
+                .andExpect(status().isForbidden());
+
+        MockHttpSession studentSession = loginAs("student-vs-admin@example.com", Role.STUDENT);
+        mockMvc.perform(get("/api/v1/admin/does-not-exist-yet").session(studentSession))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void adminRouteAllowsAdminRoleThrough() throws Exception {
+        MockHttpSession adminSession = loginAs("admin@example.com", Role.ADMIN);
+
+        // Not a 403 - the admin role cleared the route guard, it's just hitting a route
+        // nothing maps to yet.
+        mockMvc.perform(get("/api/v1/admin/does-not-exist-yet").session(adminSession))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void teacherRouteRejectsAdminAndStudentRoles() throws Exception {
+        MockHttpSession adminSession = loginAs("admin-vs-teacher@example.com", Role.ADMIN);
+        mockMvc.perform(get("/api/v1/teacher/does-not-exist-yet").session(adminSession))
+                .andExpect(status().isForbidden());
+
+        MockHttpSession studentSession = loginAs("student-vs-teacher@example.com", Role.STUDENT);
+        mockMvc.perform(get("/api/v1/teacher/does-not-exist-yet").session(studentSession))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void teacherRouteAllowsTeacherRoleThrough() throws Exception {
+        MockHttpSession teacherSession = loginAs("teacher@example.com", Role.TEACHER);
+
+        mockMvc.perform(get("/api/v1/teacher/does-not-exist-yet").session(teacherSession))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void studentRouteRejectsAdminAndTeacherRoles() throws Exception {
+        MockHttpSession adminSession = loginAs("admin-vs-student@example.com", Role.ADMIN);
+        mockMvc.perform(get("/api/v1/student/does-not-exist-yet").session(adminSession))
+                .andExpect(status().isForbidden());
+
+        MockHttpSession teacherSession = loginAs("teacher-vs-student@example.com", Role.TEACHER);
+        mockMvc.perform(get("/api/v1/student/does-not-exist-yet").session(teacherSession))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void studentRouteAllowsStudentRoleThrough() throws Exception {
+        MockHttpSession studentSession = loginAs("student@example.com", Role.STUDENT);
+
+        mockMvc.perform(get("/api/v1/student/does-not-exist-yet").session(studentSession))
+                .andExpect(status().isNotFound());
     }
 }
