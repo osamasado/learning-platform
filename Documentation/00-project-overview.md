@@ -44,8 +44,8 @@ GDPR/EU compliance and WCAG 2.2 AA accessibility as hard requirements throughout
   Postgres automatically for local dev (see `backend/compose.yaml`).
 - **Code analysis:** self-hosted SonarQube (see `sonarqube/compose.yaml`) — self-hosted rather than
   SonarCloud because this repo is private and SonarCloud's free tier requires public repos.
-- **Planned, not yet built:** login/activation/password reset/RBAC (Phase 2 is in progress — see
-  Roadmap below), and everything else in Phases 3–6 and most of Phase 8.
+- **Planned, not yet built:** everything in Phases 3–6 and most of Phase 8 (Phase 2 is done — see
+  Roadmap below).
 
 ## Roadmap (from `CLAUDE.md` §10)
 
@@ -53,8 +53,8 @@ GDPR/EU compliance and WCAG 2.2 AA accessibility as hard requirements throughout
 |---|---|---|
 | 0 | Repository audit | Done — no starter code existed; this repo was scaffolded from scratch |
 | 1 | Foundation (DB, migrations, CI, error handling) | In progress — PostgreSQL + Flyway + Docker Compose and CI (issue #12) done |
-| 2 | Authentication and authorization | In progress — SecurityConfig/User foundation (#21), login/logout (#22), `/me` (#25), activation (#23), password reset (#24), and route-level RBAC (#26) done; security tests still open (#27) |
-| 3 | Courses, users, enrollment | Not started |
+| 2 | Authentication and authorization | Done — SecurityConfig/User foundation (#21), login/logout (#22), `/me` (#25), activation (#23), password reset (#24), and route-level RBAC (#26) all done; #27 (security tests) closed as covered by existing tests, since its remaining criteria need Phase 3/4 domain data that doesn't exist yet |
+| 3 | Courses, users, enrollment | In progress — issues #34-#39 created, not yet implemented |
 | 4 | Scheduling and content (lessons, Zoom, makeup) | Not started |
 | 5 | Assignments and progress | Not started |
 | 6 | Payments | Not started |
