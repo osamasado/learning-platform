@@ -7,8 +7,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.Instant;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.learningplatform.backend.TestcontainersConfiguration;
 import com.learningplatform.backend.security.Role;
+import com.learningplatform.backend.security.TestUsers;
 import com.learningplatform.backend.security.User;
 import com.learningplatform.backend.security.UserRepository;
 import com.learningplatform.backend.security.UserStatus;
@@ -45,17 +44,11 @@ class AuthControllerTest {
     @Autowired
     private ActivationService activationService;
 
+    @Autowired
+    private PasswordResetService passwordResetService;
+
     private User persistUser(String email, String rawPassword, String role, String status) {
-        User user = new User();
-        user.setEmail(email);
-        user.setPasswordHash(passwordEncoder.encode(rawPassword));
-        user.setFullName("Test User");
-        user.setRole(role);
-        user.setStatus(status);
-        user.setLocale("en");
-        user.setCreatedAt(Instant.now());
-        user.setUpdatedAt(Instant.now());
-        return userRepository.save(user);
+        return userRepository.save(TestUsers.build(email, passwordEncoder.encode(rawPassword), role, status));
     }
 
     private String loginBody(String email, String password) {
@@ -188,6 +181,99 @@ class AuthControllerTest {
                         .content("""
                                 {"token":"not-a-real-token"}
                                 """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void forgotPasswordReturnsSameResponseForKnownAndUnknownEmail() throws Exception {
+        persistUser("has-account-forgot@example.com", "correct-password", Role.STUDENT, UserStatus.ACTIVE);
+
+        mockMvc.perform(post("/api/v1/auth/password/forgot")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"has-account-forgot@example.com"}
+                                """))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/v1/auth/password/forgot")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"no-such-account@example.com"}
+                                """))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void forgotPasswordIsRateLimited() throws Exception {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            mockMvc.perform(post("/api/v1/auth/password/forgot")
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"email":"rate-limited-reset@example.com"}
+                                    """))
+                    .andExpect(status().isNoContent());
+        }
+
+        mockMvc.perform(post("/api/v1/auth/password/forgot")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"rate-limited-reset@example.com"}
+                                """))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void resetPasswordWithValidTokenThenLoginWithNewPasswordSucceeds() throws Exception {
+        persistUser("reset-flow@example.com", "old-password", Role.STUDENT, UserStatus.ACTIVE);
+        String token = passwordResetService.requestReset("reset-flow@example.com");
+
+        mockMvc.perform(post("/api/v1/auth/password/reset")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token":"%s","newPassword":"brand-new-password"}
+                                """.formatted(token)))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody("reset-flow@example.com", "brand-new-password")))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody("reset-flow@example.com", "old-password")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void resetPasswordWithInvalidTokenReturnsBadRequest() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/password/reset")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token":"not-a-real-token","newPassword":"brand-new-password"}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void resetPasswordWithTooShortNewPasswordReturnsBadRequest() throws Exception {
+        persistUser("short-password@example.com", "correct-password", Role.STUDENT, UserStatus.ACTIVE);
+        String token = passwordResetService.requestReset("short-password@example.com");
+
+        mockMvc.perform(post("/api/v1/auth/password/reset")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token":"%s","newPassword":"short"}
+                                """.formatted(token)))
                 .andExpect(status().isBadRequest());
     }
 
