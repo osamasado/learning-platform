@@ -6,7 +6,6 @@ import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.learningplatform.backend.common.InvalidRequestException;
 import com.learningplatform.backend.security.User;
 import com.learningplatform.backend.security.UserRepository;
 import com.learningplatform.backend.security.UserStatus;
@@ -32,27 +31,13 @@ public class ActivationService {
     private final ActivationTokenRepository activationTokenRepository;
 
     public String issueToken(User user) {
-        String token = SecureTokens.generate();
-
-        ActivationToken activationToken = new ActivationToken();
-        activationToken.setUser(user);
-        activationToken.setTokenHash(SecureTokens.hash(token));
-        activationToken.setExpiresAt(Instant.now().plus(TOKEN_VALIDITY));
-        activationToken.setCreatedAt(Instant.now());
-        activationTokenRepository.save(activationToken);
-
-        return token;
+        return SingleUseTokens.issue(activationTokenRepository, ActivationToken::new, user, TOKEN_VALIDITY);
     }
 
     @Transactional
     public void activate(String token) {
-        ActivationToken activationToken = activationTokenRepository.findByTokenHash(SecureTokens.hash(token))
-                .filter(t -> t.getUsedAt() == null)
-                .filter(t -> t.getExpiresAt().isAfter(Instant.now()))
-                .orElseThrow(() -> new InvalidRequestException("This activation link is invalid or has expired."));
-
-        activationToken.setUsedAt(Instant.now());
-        activationTokenRepository.save(activationToken);
+        ActivationToken activationToken = SingleUseTokens.verifyAndConsume(activationTokenRepository, token,
+                "This activation link is invalid or has expired.");
 
         User user = activationToken.getUser();
         user.setStatus(UserStatus.ACTIVE);

@@ -7,7 +7,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.learningplatform.backend.common.InvalidRequestException;
 import com.learningplatform.backend.security.User;
 import com.learningplatform.backend.security.UserRepository;
 
@@ -38,31 +37,16 @@ public class PasswordResetService {
      */
     public String requestReset(String email) {
         return userRepository.findByEmail(email)
-                .map(user -> {
-                    String token = SecureTokens.generate();
-
-                    PasswordResetToken resetToken = new PasswordResetToken();
-                    resetToken.setUser(user);
-                    resetToken.setTokenHash(SecureTokens.hash(token));
-                    resetToken.setExpiresAt(Instant.now().plus(TOKEN_VALIDITY));
-                    resetToken.setCreatedAt(Instant.now());
-                    passwordResetTokenRepository.save(resetToken);
-
-                    // TODO(Phase 8): email `token` to user.getEmail() - no SMTP credentials exist yet.
-                    return token;
-                })
+                .map(user -> SingleUseTokens.issue(passwordResetTokenRepository, PasswordResetToken::new, user,
+                        TOKEN_VALIDITY))
+                // TODO(Phase 8): email the token to user.getEmail() - no SMTP credentials exist yet.
                 .orElse(null);
     }
 
     @Transactional
     public void resetPassword(String token, String newPassword) {
-        PasswordResetToken resetToken = passwordResetTokenRepository.findByTokenHash(SecureTokens.hash(token))
-                .filter(t -> t.getUsedAt() == null)
-                .filter(t -> t.getExpiresAt().isAfter(Instant.now()))
-                .orElseThrow(() -> new InvalidRequestException("This password reset link is invalid or has expired."));
-
-        resetToken.setUsedAt(Instant.now());
-        passwordResetTokenRepository.save(resetToken);
+        PasswordResetToken resetToken = SingleUseTokens.verifyAndConsume(passwordResetTokenRepository, token,
+                "This password reset link is invalid or has expired.");
 
         User user = resetToken.getUser();
         user.setPasswordHash(passwordEncoder.encode(newPassword));
