@@ -1,0 +1,177 @@
+package com.learningplatform.backend.auth;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Instant;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.learningplatform.backend.TestcontainersConfiguration;
+import com.learningplatform.backend.security.Role;
+import com.learningplatform.backend.security.User;
+import com.learningplatform.backend.security.UserRepository;
+import com.learningplatform.backend.security.UserStatus;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+@Transactional
+class AuthControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    private User persistUser(String email, String rawPassword, String role, String status) {
+        User user = new User();
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode(rawPassword));
+        user.setFullName("Test User");
+        user.setRole(role);
+        user.setStatus(status);
+        user.setLocale("en");
+        user.setCreatedAt(Instant.now());
+        user.setUpdatedAt(Instant.now());
+        return userRepository.save(user);
+    }
+
+    private String loginBody(String email, String password) {
+        return """
+                {"email":"%s","password":"%s"}
+                """.formatted(email, password);
+    }
+
+    @Test
+    void loginWithCorrectCredentialsEstablishesSession() throws Exception {
+        persistUser("student@example.com", "correct-password", Role.STUDENT, UserStatus.ACTIVE);
+
+        MvcResult loginResult = mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody("student@example.com", "correct-password")))
+                .andExpect(status().isNoContent())
+                .andReturn();
+
+        MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession(false);
+        assertThat(session).isNotNull();
+
+        // Not a 401 - the request was authenticated, it's just hitting a route nothing maps to yet.
+        mockMvc.perform(get("/api/v1/admin/does-not-exist-yet").session(session))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void loginWithWrongPasswordReturnsUnauthorized() throws Exception {
+        persistUser("wrong-password@example.com", "correct-password", Role.STUDENT, UserStatus.ACTIVE);
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody("wrong-password@example.com", "not-the-password")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.title").value("Authentication failed"));
+    }
+
+    @Test
+    void loginWithUnknownEmailReturnsSameUnauthorizedResponseAsWrongPassword() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody("does-not-exist@example.com", "whatever")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.title").value("Authentication failed"));
+    }
+
+    @Test
+    void loginWithPendingAccountReturnsForbidden() throws Exception {
+        persistUser("pending@example.com", "correct-password", Role.STUDENT, UserStatus.PENDING);
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody("pending@example.com", "correct-password")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("Account pending activation"));
+    }
+
+    @Test
+    void loginWithSuspendedAccountReturnsForbidden() throws Exception {
+        persistUser("suspended@example.com", "correct-password", Role.STUDENT, UserStatus.SUSPENDED);
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody("suspended@example.com", "correct-password")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("Account suspended"));
+    }
+
+    @Test
+    void repeatedFailedLoginsAreRateLimited() throws Exception {
+        persistUser("ratelimited@example.com", "correct-password", Role.STUDENT, UserStatus.ACTIVE);
+
+        for (int attempt = 0; attempt < 5; attempt++) {
+            mockMvc.perform(post("/api/v1/auth/login")
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(loginBody("ratelimited@example.com", "wrong-password")))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody("ratelimited@example.com", "correct-password")))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.title").value("Too many attempts"));
+    }
+
+    @Test
+    void loginWithoutCsrfTokenIsRejected() throws Exception {
+        persistUser("no-csrf@example.com", "correct-password", Role.STUDENT, UserStatus.ACTIVE);
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody("no-csrf@example.com", "correct-password")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void logoutInvalidatesTheSession() throws Exception {
+        persistUser("logout@example.com", "correct-password", Role.STUDENT, UserStatus.ACTIVE);
+
+        MvcResult loginResult = mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody("logout@example.com", "correct-password")))
+                .andExpect(status().isNoContent())
+                .andReturn();
+        MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession(false);
+
+        mockMvc.perform(post("/api/v1/auth/logout").with(csrf()).session(session))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/admin/does-not-exist-yet").session(session))
+                .andExpect(status().isUnauthorized());
+    }
+}
