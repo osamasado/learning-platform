@@ -44,8 +44,8 @@ GDPR/EU compliance and WCAG 2.2 AA accessibility as hard requirements throughout
   Postgres automatically for local dev (see `backend/compose.yaml`).
 - **Code analysis:** self-hosted SonarQube (see `sonarqube/compose.yaml`) — self-hosted rather than
   SonarCloud because this repo is private and SonarCloud's free tier requires public repos.
-- **Planned, not yet built:** authentication/authorization, CI, and everything else in Phases 2–6 and
-  most of Phase 8 (see Roadmap below).
+- **Planned, not yet built:** login/activation/password reset/RBAC (Phase 2 is in progress — see
+  Roadmap below), and everything else in Phases 3–6 and most of Phase 8.
 
 ## Roadmap (from `CLAUDE.md` §10)
 
@@ -53,7 +53,7 @@ GDPR/EU compliance and WCAG 2.2 AA accessibility as hard requirements throughout
 |---|---|---|
 | 0 | Repository audit | Done — no starter code existed; this repo was scaffolded from scratch |
 | 1 | Foundation (DB, migrations, CI, error handling) | In progress — PostgreSQL + Flyway + Docker Compose and CI (issue #12) done |
-| 2 | Authentication and authorization | Not started |
+| 2 | Authentication and authorization | In progress — SecurityConfig/User foundation (issue #21) done; login, activation, password reset, `/me`, RBAC, security tests still open (#22-#27) |
 | 3 | Courses, users, enrollment | Not started |
 | 4 | Scheduling and content (lessons, Zoom, makeup) | Not started |
 | 5 | Assignments and progress | Not started |
@@ -86,7 +86,9 @@ Each of these is written up individually in `Documentation/tasks/`.
 
 ## What's deliberately not done yet
 
-- **No authentication.** Every endpoint built so far is genuinely public; there is no login yet.
+- **No login yet.** A deny-by-default `SecurityConfig` and `User` model now exist (issue #21), but
+  there's no login/logout endpoint to actually create a session yet — every endpoint reachable today
+  is still the genuinely-public Phase 7 demo API.
 - **No CMS admin UI.** Articles and courses can't be edited through the product — only through Flyway
   migrations.
 - **No email is actually sent yet.** Trial bookings and contact messages are persisted (`trial_bookings`
