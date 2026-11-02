@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.learningplatform.backend.TestcontainersConfiguration;
 import com.learningplatform.backend.common.InvalidRequestException;
 import com.learningplatform.backend.security.Role;
+import com.learningplatform.backend.security.TestUsers;
 import com.learningplatform.backend.security.User;
 import com.learningplatform.backend.security.UserRepository;
 import com.learningplatform.backend.security.UserStatus;
@@ -38,16 +39,8 @@ class PasswordResetServiceTest {
     private PasswordEncoder passwordEncoder;
 
     private User persistActiveUser(String email) {
-        User user = new User();
-        user.setEmail(email);
-        user.setPasswordHash(passwordEncoder.encode("old-password"));
-        user.setFullName("Test User");
-        user.setRole(Role.STUDENT);
-        user.setStatus(UserStatus.ACTIVE);
-        user.setLocale("en");
-        user.setCreatedAt(Instant.now());
-        user.setUpdatedAt(Instant.now());
-        return userRepository.save(user);
+        return userRepository.save(TestUsers.build(email, passwordEncoder.encode("old-password"), Role.STUDENT,
+                UserStatus.ACTIVE));
     }
 
     @Test
@@ -103,7 +96,7 @@ class PasswordResetServiceTest {
 
         PasswordResetToken resetToken = new PasswordResetToken();
         resetToken.setUser(user);
-        resetToken.setTokenHash(SecureTokens.hash(token));
+        resetToken.setTokenHash(SingleUseTokens.hash(token));
         resetToken.setExpiresAt(Instant.now().minus(1, ChronoUnit.HOURS));
         resetToken.setCreatedAt(Instant.now().minus(2, ChronoUnit.HOURS));
         passwordResetTokenRepository.save(resetToken);

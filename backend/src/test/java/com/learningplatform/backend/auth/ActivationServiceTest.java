@@ -3,10 +3,8 @@ package com.learningplatform.backend.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.HexFormat;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.learningplatform.backend.TestcontainersConfiguration;
 import com.learningplatform.backend.common.InvalidRequestException;
 import com.learningplatform.backend.security.Role;
+import com.learningplatform.backend.security.TestUsers;
 import com.learningplatform.backend.security.User;
 import com.learningplatform.backend.security.UserRepository;
 import com.learningplatform.backend.security.UserStatus;
@@ -36,16 +35,7 @@ class ActivationServiceTest {
     private ActivationTokenRepository activationTokenRepository;
 
     private User persistPendingUser(String email) {
-        User user = new User();
-        user.setEmail(email);
-        user.setPasswordHash("hashed-password");
-        user.setFullName("Test User");
-        user.setRole(Role.STUDENT);
-        user.setStatus(UserStatus.PENDING);
-        user.setLocale("en");
-        user.setCreatedAt(Instant.now());
-        user.setUpdatedAt(Instant.now());
-        return userRepository.save(user);
+        return userRepository.save(TestUsers.build(email, "hashed-password", Role.STUDENT, UserStatus.PENDING));
     }
 
     @Test
@@ -66,16 +56,13 @@ class ActivationServiceTest {
     }
 
     @Test
-    void activateWithExpiredTokenThrows() throws Exception {
+    void activateWithExpiredTokenThrows() {
         User user = persistPendingUser("expired-token@example.com");
         String token = "expired-raw-token";
 
-        MessageDigest digest = MessageDigest.getInstance("SHA-256");
-        String tokenHash = HexFormat.of().formatHex(digest.digest(token.getBytes()));
-
         ActivationToken activationToken = new ActivationToken();
         activationToken.setUser(user);
-        activationToken.setTokenHash(tokenHash);
+        activationToken.setTokenHash(SingleUseTokens.hash(token));
         activationToken.setExpiresAt(Instant.now().minus(1, ChronoUnit.HOURS));
         activationToken.setCreatedAt(Instant.now().minus(25, ChronoUnit.HOURS));
         activationTokenRepository.save(activationToken);

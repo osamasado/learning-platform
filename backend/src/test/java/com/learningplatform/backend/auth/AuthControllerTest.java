@@ -7,8 +7,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.Instant;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.learningplatform.backend.TestcontainersConfiguration;
 import com.learningplatform.backend.security.Role;
+import com.learningplatform.backend.security.TestUsers;
 import com.learningplatform.backend.security.User;
 import com.learningplatform.backend.security.UserRepository;
 import com.learningplatform.backend.security.UserStatus;
@@ -49,16 +48,7 @@ class AuthControllerTest {
     private PasswordResetService passwordResetService;
 
     private User persistUser(String email, String rawPassword, String role, String status) {
-        User user = new User();
-        user.setEmail(email);
-        user.setPasswordHash(passwordEncoder.encode(rawPassword));
-        user.setFullName("Test User");
-        user.setRole(role);
-        user.setStatus(status);
-        user.setLocale("en");
-        user.setCreatedAt(Instant.now());
-        user.setUpdatedAt(Instant.now());
-        return userRepository.save(user);
+        return userRepository.save(TestUsers.build(email, passwordEncoder.encode(rawPassword), role, status));
     }
 
     private String loginBody(String email, String password) {

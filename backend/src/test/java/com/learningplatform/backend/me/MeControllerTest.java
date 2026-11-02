@@ -7,8 +7,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.Instant;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.learningplatform.backend.TestcontainersConfiguration;
 import com.learningplatform.backend.security.Role;
+import com.learningplatform.backend.security.TestUsers;
 import com.learningplatform.backend.security.User;
 import com.learningplatform.backend.security.UserRepository;
 import com.learningplatform.backend.security.UserStatus;
@@ -43,16 +42,8 @@ class MeControllerTest {
     private PasswordEncoder passwordEncoder;
 
     private User persistUser(String email) {
-        User user = new User();
-        user.setEmail(email);
-        user.setPasswordHash(passwordEncoder.encode("correct-password"));
-        user.setFullName("Test User");
-        user.setRole(Role.STUDENT);
-        user.setStatus(UserStatus.ACTIVE);
-        user.setLocale("en");
-        user.setCreatedAt(Instant.now());
-        user.setUpdatedAt(Instant.now());
-        return userRepository.save(user);
+        return userRepository.save(TestUsers.build(email, passwordEncoder.encode("correct-password"), Role.STUDENT,
+                UserStatus.ACTIVE));
     }
 
     private MockHttpSession loginAs(String email) throws Exception {
