@@ -5,13 +5,24 @@ import java.util.NoSuchElementException;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.learningplatform.backend.auth.TooManyAttemptsException;
+
 /**
  * Translates exceptions into RFC 7807 Problem Details, per the project's API
  * error format requirement.
+ *
+ * <p>Authentication exceptions thrown here are the ones {@code AuthController}
+ * raises by calling {@code AuthenticationManager.authenticate(...)} directly
+ * (inside the DispatcherServlet) - distinct from the filter-chain-level 401s
+ * in {@code ProblemDetailAuthenticationEntryPoint}, which never reach this
+ * advice at all.
  */
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -29,6 +40,41 @@ public class ApiExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
         problem.setTitle("Invalid request");
         problem.setType(URI.create("https://learning-platform.example/problems/invalid-request"));
+        return problem;
+    }
+
+    @ExceptionHandler(BadCredentialsException.class)
+    public ProblemDetail handleBadCredentials(BadCredentialsException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED,
+                "Invalid email or password.");
+        problem.setTitle("Authentication failed");
+        problem.setType(URI.create("https://learning-platform.example/problems/invalid-credentials"));
+        return problem;
+    }
+
+    @ExceptionHandler(DisabledException.class)
+    public ProblemDetail handleDisabled(DisabledException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
+                "This account has not been activated yet.");
+        problem.setTitle("Account pending activation");
+        problem.setType(URI.create("https://learning-platform.example/problems/account-pending"));
+        return problem;
+    }
+
+    @ExceptionHandler(LockedException.class)
+    public ProblemDetail handleLocked(LockedException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
+                "This account has been suspended.");
+        problem.setTitle("Account suspended");
+        problem.setType(URI.create("https://learning-platform.example/problems/account-suspended"));
+        return problem;
+    }
+
+    @ExceptionHandler(TooManyAttemptsException.class)
+    public ProblemDetail handleTooManyAttempts(TooManyAttemptsException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
+        problem.setTitle("Too many attempts");
+        problem.setType(URI.create("https://learning-platform.example/problems/rate-limited"));
         return problem;
     }
 
