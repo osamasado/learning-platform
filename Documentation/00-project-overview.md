@@ -53,7 +53,7 @@ GDPR/EU compliance and WCAG 2.2 AA accessibility as hard requirements throughout
 |---|---|---|
 | 0 | Repository audit | Done — no starter code existed; this repo was scaffolded from scratch |
 | 1 | Foundation (DB, migrations, CI, error handling) | In progress — PostgreSQL + Flyway + Docker Compose and CI (issue #12) done |
-| 2 | Authentication and authorization | In progress — SecurityConfig/User foundation (issue #21) done; login, activation, password reset, `/me`, RBAC, security tests still open (#22-#27) |
+| 2 | Authentication and authorization | In progress — SecurityConfig/User foundation (#21) and login/logout (#22) done; activation, password reset, `/me`, RBAC, security tests still open (#23-#27) |
 | 3 | Courses, users, enrollment | Not started |
 | 4 | Scheduling and content (lessons, Zoom, makeup) | Not started |
 | 5 | Assignments and progress | Not started |
@@ -86,9 +86,10 @@ Each of these is written up individually in `Documentation/tasks/`.
 
 ## What's deliberately not done yet
 
-- **No login yet.** A deny-by-default `SecurityConfig` and `User` model now exist (issue #21), but
-  there's no login/logout endpoint to actually create a session yet — every endpoint reachable today
-  is still the genuinely-public Phase 7 demo API.
+- **Login exists (#22), but there's no one to log in as yet.** No seed/admin account exists, and
+  `/me`/role-based access/activation (#23, #25, #26) aren't built — so there's no real way to exercise
+  authenticated endpoints end-to-end yet; every endpoint reachable today is still the genuinely-public
+  Phase 7 demo API.
 - **No CMS admin UI.** Articles and courses can't be edited through the product — only through Flyway
   migrations.
 - **No email is actually sent yet.** Trial bookings and contact messages are persisted (`trial_bookings`
