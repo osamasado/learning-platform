@@ -42,6 +42,9 @@ class AuthControllerTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private ActivationService activationService;
+
     private User persistUser(String email, String rawPassword, String role, String status) {
         User user = new User();
         user.setEmail(email);
@@ -154,6 +157,38 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginBody("no-csrf@example.com", "correct-password")))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void activateWithValidTokenThenLoginSucceeds() throws Exception {
+        User user = persistUser("activate-flow@example.com", "correct-password", Role.STUDENT,
+                UserStatus.PENDING);
+        String token = activationService.issueToken(user);
+
+        mockMvc.perform(post("/api/v1/auth/activate")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token":"%s"}
+                                """.formatted(token)))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody("activate-flow@example.com", "correct-password")))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void activateWithInvalidTokenReturnsBadRequest() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/activate")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token":"not-a-real-token"}
+                                """))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
