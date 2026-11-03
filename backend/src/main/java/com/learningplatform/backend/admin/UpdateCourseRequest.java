@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 
 public record UpdateCourseRequest(
-        @NotBlank @Pattern(regexp = "^[a-z0-9]+(-[a-z0-9]+)*$",
+        @NotBlank @Pattern(regexp = "^[a-z0-9]{1,160}(-[a-z0-9]{1,160}){0,80}$",
                 message = "slug must be lowercase letters, digits, and hyphens only") String slug,
         @NotBlank @Pattern(regexp = "^(draft|published)$",
                 message = "status must be one of: draft, published") String status,
