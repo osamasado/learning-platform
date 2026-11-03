@@ -19,4 +19,14 @@ public interface CourseRepository extends JpaRepository<Course, UUID> {
     Optional<Course> findBySlugAndStatusWithTranslations(@Param("slug") String slug, @Param("status") String status);
 
     Optional<Course> findBySlugAndStatus(String slug, String status);
+
+    @Query("SELECT DISTINCT c FROM Course c LEFT JOIN FETCH c.translations ORDER BY c.slug")
+    List<Course> findAllWithTranslations();
+
+    @Query("SELECT c FROM Course c LEFT JOIN FETCH c.translations WHERE c.id = :id")
+    Optional<Course> findByIdWithTranslations(@Param("id") UUID id);
+
+    boolean existsBySlug(String slug);
+
+    boolean existsBySlugAndIdNot(String slug, UUID id);
 }
