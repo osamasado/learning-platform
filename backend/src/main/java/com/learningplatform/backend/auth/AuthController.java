@@ -8,6 +8,8 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,6 +36,22 @@ public class AuthController {
     private final ActivationService activationService;
     private final PasswordResetService passwordResetService;
     private final PasswordResetRateLimiter passwordResetRateLimiter;
+
+    /**
+     * Spring Security's CSRF token is resolved lazily - injecting
+     * {@link CsrfToken} alone doesn't save the {@code XSRF-TOKEN} cookie; the
+     * deferred wrapper only does that once a getter is actually called on it,
+     * which {@link CsrfToken#getToken()} here exists purely to trigger. This
+     * is the pattern Spring Security's own docs recommend for SPA + cookie
+     * CSRF: the frontend calls this once on load so it has a cookie value to
+     * echo back as the {@code X-XSRF-TOKEN} header on login/logout and other
+     * mutating requests.
+     */
+    @GetMapping("/csrf")
+    public ResponseEntity<Void> csrf(CsrfToken csrfToken) {
+        csrfToken.getToken();
+        return ResponseEntity.noContent().build();
+    }
 
     @PostMapping("/login")
     public ResponseEntity<Void> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest,

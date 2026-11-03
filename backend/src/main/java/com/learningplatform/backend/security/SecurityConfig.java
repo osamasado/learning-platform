@@ -15,6 +15,9 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.CorsUtils;
 
 import lombok.RequiredArgsConstructor;
 
@@ -37,10 +40,14 @@ public class SecurityConfig {
     private final ProblemDetailAccessDeniedHandler accessDeniedHandler;
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, SecurityContextRepository securityContextRepository)
-            throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, SecurityContextRepository securityContextRepository,
+            CorsConfigurationSource corsConfigurationSource) throws Exception {
         http
+                .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .authorizeHttpRequests(auth -> auth
+                        // CORS preflight requests carry no auth/CSRF, and the browser discards the
+                        // actual request if this isn't let through unauthenticated.
+                        .requestMatchers(CorsUtils::isPreFlightRequest).permitAll()
                         .requestMatchers("/api/v1/public/**", "/api/v1/auth/**", "/actuator/health")
                         .permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole(Role.ADMIN.toUpperCase())
@@ -52,8 +59,14 @@ public class SecurityConfig {
                 // The public catalog/trial/contact forms are anonymous and carry no session
                 // cookie, so there's nothing for CSRF to protect there; everything else
                 // (auth, /me, admin/teacher/student) does get a session cookie and needs it.
+                // The plain (non-XOR) request handler is required here: the default
+                // XorCsrfTokenRequestAttributeHandler BREACH-masks the token value it hands out,
+                // which is meant for a server-rendered hidden form field, not a JS-read cookie -
+                // the SPA frontend echoes the cookie value back verbatim as a header, so the
+                // repository's plain cookie value and the expected header value must match exactly.
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                         .ignoringRequestMatchers("/api/v1/public/**"))
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(authenticationEntryPoint)
