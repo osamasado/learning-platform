@@ -9,9 +9,26 @@ export class ApiError extends Error {
   }
 }
 
+function readCookie(name: string): string | null {
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const method = (init?.method ?? "GET").toUpperCase();
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+
+  // Admin/teacher/student routes are session-cookie authenticated and CSRF-protected
+  // (see backend SecurityConfig); the cookie CSRF token must be echoed back as a header
+  // on every mutating request.
+  if (method !== "GET" && method !== "HEAD") {
+    const csrfToken = readCookie("XSRF-TOKEN");
+    if (csrfToken) headers["X-XSRF-TOKEN"] = csrfToken;
+  }
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
-    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    headers,
     ...init,
   });
 
@@ -30,6 +47,6 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   get: <T>(path: string) => request<T>(path),
-  post: <T>(path: string, body: unknown) =>
-    request<T>(path, { method: "POST", body: JSON.stringify(body) }),
+  post: <T>(path: string, body?: unknown) =>
+    request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) }),
 };
