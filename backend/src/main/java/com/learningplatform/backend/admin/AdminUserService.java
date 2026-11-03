@@ -9,6 +9,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.learningplatform.backend.auth.ActivationService;
 import com.learningplatform.backend.common.InvalidRequestException;
 import com.learningplatform.backend.security.User;
 import com.learningplatform.backend.security.UserRepository;
@@ -20,8 +21,9 @@ import lombok.RequiredArgsConstructor;
  * Admin-facing CRUD over the same {@code users} table #21 already built; no
  * separate teacher/student profile table exists in the data model. Accounts
  * created here start {@link UserStatus#PENDING} with an unusable random
- * password - connecting creation to an activation token the admin can hand
- * to the new user is issue #38, not this one.
+ * password; {@link #createUser} also issues an activation token (#38) so the
+ * account is actually usable, since no email delivery exists yet to send one
+ * automatically (Phase 8).
  */
 @Service
 @RequiredArgsConstructor
@@ -29,6 +31,7 @@ public class AdminUserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ActivationService activationService;
 
     public List<AdminUserDto> listUsers(String role) {
         List<User> users = role == null ? userRepository.findAll() : userRepository.findByRole(role);
@@ -40,7 +43,7 @@ public class AdminUserService {
     }
 
     @Transactional
-    public AdminUserDto createUser(CreateUserRequest request) {
+    public CreatedUserDto createUser(CreateUserRequest request) {
         if (userRepository.existsByEmail(request.email())) {
             throw new InvalidRequestException("An account with this email already exists.");
         }
@@ -55,8 +58,10 @@ public class AdminUserService {
         Instant now = Instant.now();
         user.setCreatedAt(now);
         user.setUpdatedAt(now);
+        user = userRepository.save(user);
 
-        return toDto(userRepository.save(user));
+        String activationToken = activationService.issueToken(user);
+        return new CreatedUserDto(toDto(user), activationToken);
     }
 
     @Transactional
