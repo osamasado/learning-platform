@@ -4,8 +4,11 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import tools.jackson.databind.ObjectMapper;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +43,9 @@ class AdminUserControllerTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private ObjectMapper objectMapper;
+
     private MockHttpSession loginAsAdmin(String email) throws Exception {
         userRepository.save(TestUsers.build(email, passwordEncoder.encode("correct-password"), Role.ADMIN,
                 UserStatus.ACTIVE));
@@ -71,9 +77,36 @@ class AdminUserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(createUserBody("new-teacher@example.com", Role.TEACHER)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.email").value("new-teacher@example.com"))
-                .andExpect(jsonPath("$.role").value(Role.TEACHER))
-                .andExpect(jsonPath("$.status").value(UserStatus.PENDING));
+                .andExpect(jsonPath("$.user.email").value("new-teacher@example.com"))
+                .andExpect(jsonPath("$.user.role").value(Role.TEACHER))
+                .andExpect(jsonPath("$.user.status").value(UserStatus.PENDING))
+                .andExpect(jsonPath("$.activationToken").isString());
+    }
+
+    @Test
+    void createdUsersActivationTokenActuallyActivatesTheAccount() throws Exception {
+        MockHttpSession adminSession = loginAsAdmin("admin-create-activate@example.com");
+
+        MvcResult createResult = mockMvc.perform(post("/api/v1/admin/users")
+                        .with(csrf())
+                        .session(adminSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createUserBody("activatable@example.com", Role.STUDENT)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String activationToken = objectMapper.readTree(createResult.getResponse().getContentAsString())
+                .get("activationToken").asText();
+
+        mockMvc.perform(post("/api/v1/auth/activate")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token":"%s"}
+                                """.formatted(activationToken)))
+                .andExpect(status().isNoContent());
+
+        assertThat(userRepository.findByEmail("activatable@example.com").orElseThrow().getStatus())
+                .isEqualTo(UserStatus.ACTIVE);
     }
 
     @Test
