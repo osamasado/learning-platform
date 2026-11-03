@@ -1,12 +1,21 @@
 import { Route, Routes } from "react-router-dom";
+import { AdminCoursesPage } from "./admin/AdminCoursesPage";
+import { AdminDashboardPage } from "./admin/AdminDashboardPage";
+import { AdminEnrollmentsPage } from "./admin/AdminEnrollmentsPage";
+import { AdminLayout } from "./admin/AdminLayout";
+import { AdminUsersPage } from "./admin/AdminUsersPage";
+import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { Layout } from "./components/Layout";
-import { HomePage } from "./pages/HomePage";
-import { CoursesPage } from "./pages/CoursesPage";
-import { CourseDetailPage } from "./pages/CourseDetailPage";
-import { ArticlesPage } from "./pages/ArticlesPage";
 import { ArticleDetailPage } from "./pages/ArticleDetailPage";
-import { TrialBookingPage } from "./pages/TrialBookingPage";
+import { ArticlesPage } from "./pages/ArticlesPage";
 import { ContactPage } from "./pages/ContactPage";
+import { CourseDetailPage } from "./pages/CourseDetailPage";
+import { CoursesPage } from "./pages/CoursesPage";
+import { HomePage } from "./pages/HomePage";
+import { LoginPage } from "./pages/LoginPage";
+import { TrialBookingPage } from "./pages/TrialBookingPage";
+import { TeacherDashboardPage } from "./teacher/TeacherDashboardPage";
+import { TeacherLayout } from "./teacher/TeacherLayout";
 
 export function App() {
   return (
@@ -19,6 +28,22 @@ export function App() {
         <Route path="articles/:slug" element={<ArticleDetailPage />} />
         <Route path="trial" element={<TrialBookingPage />} />
         <Route path="contact" element={<ContactPage />} />
+        <Route path="login" element={<LoginPage />} />
+      </Route>
+
+      <Route path="admin" element={<ProtectedRoute allowedRoles={["admin"]} />}>
+        <Route element={<AdminLayout />}>
+          <Route index element={<AdminDashboardPage />} />
+          <Route path="users" element={<AdminUsersPage />} />
+          <Route path="courses" element={<AdminCoursesPage />} />
+          <Route path="enrollments" element={<AdminEnrollmentsPage />} />
+        </Route>
+      </Route>
+
+      <Route path="teacher" element={<ProtectedRoute allowedRoles={["teacher"]} />}>
+        <Route element={<TeacherLayout />}>
+          <Route index element={<TeacherDashboardPage />} />
+        </Route>
       </Route>
     </Routes>
   );
