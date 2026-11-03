@@ -35,7 +35,7 @@ public class AdminUserController {
     }
 
     @PostMapping
-    public ResponseEntity<AdminUserDto> createUser(@Valid @RequestBody CreateUserRequest request) {
+    public ResponseEntity<CreatedUserDto> createUser(@Valid @RequestBody CreateUserRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(adminUserService.createUser(request));
     }
 
