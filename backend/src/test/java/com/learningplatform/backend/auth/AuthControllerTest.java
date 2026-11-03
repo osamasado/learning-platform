@@ -152,6 +152,17 @@ class AuthControllerTest {
                 .andExpect(status().isForbidden());
     }
 
+    // The GET /api/v1/auth/csrf endpoint added for #39 (which forces Spring Security's
+    // deferred CSRF token to resolve and save the XSRF-TOKEN cookie, and the plain, non-XOR
+    // CsrfTokenRequestHandler that lets a browser echo that cookie value back verbatim as an
+    // X-XSRF-TOKEN header) is deliberately not covered by a MockMvc test here: MockMvc's
+    // `.with(csrf())` test support fabricates its own default-named token independently of
+    // the app's actually-configured CsrfTokenRepository/handler, which both makes it
+    // unsuitable for reproducing the real cookie/header round trip and, empirically, leaves
+    // state that makes a real `GET /auth/csrf` request order-dependent and flaky within the
+    // same test class. This was instead verified directly against the running application via
+    // curl and a full browser login - see Documentation/tasks/18-admin-teacher-ui-shell.md.
+
     @Test
     void activateWithValidTokenThenLoginSucceeds() throws Exception {
         User user = persistUser("activate-flow@example.com", "correct-password", Role.STUDENT,
