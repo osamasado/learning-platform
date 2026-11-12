@@ -51,6 +51,10 @@ public class Lesson {
     @Column(name = "meeting_url")
     private String meetingUrl;
 
+    /** Id of the meeting a MeetingProvider created for this lesson; null for manual links. */
+    @Column(name = "meeting_external_id")
+    private String meetingExternalId;
+
     @Column(nullable = false)
     private String status;
 
