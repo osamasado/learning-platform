@@ -214,7 +214,8 @@ public class LessonService {
                 lesson.getDescription(), lesson.getSequenceNumber(), lesson.getStartsAt(), lesson.getEndsAt(),
                 lesson.getMeetingUrl(), lesson.getStatus(), lesson.getAvailabilityMode(),
                 lesson.getReplacesLesson() == null ? null : lesson.getReplacesLesson().getId(),
-                lesson.getVersion(), lesson.getCreatedAt(), lesson.getUpdatedAt());
+                lesson.getCancelledAt(), lesson.getCancellationReason(), lesson.getVersion(),
+                lesson.getCreatedAt(), lesson.getUpdatedAt());
     }
 
     private LessonContentDto toDto(LessonContent content) {

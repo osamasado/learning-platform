@@ -15,6 +15,8 @@ public record LessonDto(
         String status,
         String availabilityMode,
         UUID replacesLessonId,
+        Instant cancelledAt,
+        String cancellationReason,
         long version,
         Instant createdAt,
         Instant updatedAt) {
