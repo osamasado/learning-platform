@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -14,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.learningplatform.backend.security.User;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +28,7 @@ import lombok.RequiredArgsConstructor;
 public class AdminLessonController {
 
     private final LessonService lessonService;
+    private final LessonWorkflowService lessonWorkflowService;
 
     @GetMapping
     public List<LessonDto> listLessons(@RequestParam UUID courseId) {
@@ -51,6 +55,19 @@ public class AdminLessonController {
     public ResponseEntity<Void> deleteLesson(@PathVariable UUID lessonId) {
         lessonService.deleteLesson(lessonId);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{lessonId}/cancel")
+    public LessonDto cancelLesson(@AuthenticationPrincipal User admin, @PathVariable UUID lessonId,
+            @Valid @RequestBody CancelLessonRequest request) {
+        return lessonWorkflowService.cancelLesson(admin, lessonId, request);
+    }
+
+    @PostMapping("/{lessonId}/makeup")
+    public ResponseEntity<LessonDto> scheduleMakeup(@AuthenticationPrincipal User admin,
+            @PathVariable UUID lessonId, @Valid @RequestBody MakeupLessonRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(lessonWorkflowService.scheduleMakeup(admin, lessonId, request));
     }
 
     @GetMapping("/{lessonId}/content")

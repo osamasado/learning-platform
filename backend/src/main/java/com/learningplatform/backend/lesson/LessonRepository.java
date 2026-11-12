@@ -32,6 +32,9 @@ public interface LessonRepository extends JpaRepository<Lesson, UUID> {
     List<Lesson> findScheduledBetweenForTeacher(@Param("from") java.time.Instant from,
             @Param("to") java.time.Instant to, @Param("teacherId") UUID teacherId);
 
+    /** A cancelled lesson may have only one live (non-cancelled) makeup at a time. */
+    boolean existsByReplacesLessonIdAndStatusNot(UUID replacesLessonId, String status);
+
     /** Used to reject duplicate sequence numbers up front with a clear message (cancelled lessons free their slot). */
     boolean existsByCourseIdAndSequenceNumberAndStatusNot(UUID courseId, int sequenceNumber, String status);
 }

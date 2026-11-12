@@ -61,6 +61,12 @@ public class Lesson {
     @JoinColumn(name = "replaces_lesson_id")
     private Lesson replacesLesson;
 
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
+    @Column(name = "cancellation_reason")
+    private String cancellationReason;
+
     @Version
     private long version;
 

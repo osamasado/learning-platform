@@ -1,0 +1,151 @@
+package com.learningplatform.backend.lesson;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.learningplatform.backend.audit.AuditService;
+import com.learningplatform.backend.common.InvalidRequestException;
+import com.learningplatform.backend.enrollment.Enrollment;
+import com.learningplatform.backend.enrollment.EnrollmentRepository;
+import com.learningplatform.backend.enrollment.EnrollmentStatus;
+import com.learningplatform.backend.notification.NotificationService;
+import com.learningplatform.backend.notification.NotificationType;
+import com.learningplatform.backend.security.User;
+
+import lombok.RequiredArgsConstructor;
+
+/**
+ * Lesson cancellation and makeup scheduling (#50). Callers enforce role and teacher-course
+ * assignment. Every state change writes an audit row and enqueues deduplicated notifications for the
+ * course's actively enrolled students inside the same transaction.
+ *
+ * <p>A cancelled lesson gives up its sequence number (partial unique index), so the makeup reuses
+ * it and sequential unlocking keeps working without gaps.
+ */
+@Service
+@RequiredArgsConstructor
+public class LessonWorkflowService {
+
+    static final String ENTITY_TYPE = "lesson";
+    static final String ACTION_CANCELLED = "lesson.cancelled";
+    static final String ACTION_MAKEUP_SCHEDULED = "lesson.makeup_scheduled";
+
+    private final LessonRepository lessonRepository;
+    private final LessonContentRepository lessonContentRepository;
+    private final EnrollmentRepository enrollmentRepository;
+    private final AuditService auditService;
+    private final NotificationService notificationService;
+    private final LessonService lessonService;
+
+    @Transactional
+    public LessonDto cancelLesson(User actor, UUID lessonId, CancelLessonRequest request) {
+        Lesson lesson = requireLesson(lessonId);
+        switch (lesson.getStatus()) {
+            case LessonStatus.PUBLISHED -> {
+                // allowed
+            }
+            case LessonStatus.DRAFT -> throw new InvalidRequestException(
+                    "A draft lesson was never visible to students; delete it instead of cancelling.");
+            case LessonStatus.CANCELLED -> throw new InvalidRequestException("This lesson is already cancelled.");
+            default -> throw new InvalidRequestException(
+                    "A " + lesson.getStatus() + " lesson cannot be cancelled.");
+        }
+
+        Instant now = Instant.now();
+        String reason = request.reason().strip();
+        lesson.setStatus(LessonStatus.CANCELLED);
+        lesson.setCancelledAt(now);
+        lesson.setCancellationReason(reason);
+        lesson.setUpdatedAt(now);
+        lessonRepository.saveAndFlush(lesson);
+
+        auditService.record(actor.getId(), ACTION_CANCELLED, ENTITY_TYPE, lessonId,
+                "Cancelled lesson " + lesson.getSequenceNumber() + " '" + lesson.getTitle() + "' of course "
+                        + lesson.getCourse().getSlug() + ". Reason: " + reason);
+
+        notifyStudents(lesson, NotificationType.LESSON_CANCELLED, "cancelled:" + lessonId,
+                "Lesson cancelled: " + lesson.getTitle(),
+                "Your lesson '" + lesson.getTitle() + "' (" + lesson.getCourse().getSlug()
+                        + ") has been cancelled. Reason: " + reason);
+
+        return lessonService.getLesson(lessonId);
+    }
+
+    @Transactional
+    public LessonDto scheduleMakeup(User actor, UUID cancelledLessonId, MakeupLessonRequest request) {
+        Lesson original = requireLesson(cancelledLessonId);
+        if (!LessonStatus.CANCELLED.equals(original.getStatus())) {
+            throw new InvalidRequestException("Only a cancelled lesson can have a makeup lesson.");
+        }
+        if (lessonRepository.existsByReplacesLessonIdAndStatusNot(cancelledLessonId, LessonStatus.CANCELLED)) {
+            throw new InvalidRequestException("This lesson already has a makeup lesson.");
+        }
+        if (!request.endsAt().isAfter(request.startsAt())) {
+            throw new InvalidRequestException("endsAt must be after startsAt.");
+        }
+        Instant now = Instant.now();
+        if (!request.startsAt().isAfter(now)) {
+            throw new InvalidRequestException("A makeup lesson must start in the future.");
+        }
+
+        Lesson makeup = new Lesson();
+        makeup.setCourse(original.getCourse());
+        makeup.setTitle(request.title() == null ? "Makeup: " + original.getTitle() : request.title().strip());
+        makeup.setDescription(original.getDescription());
+        makeup.setSequenceNumber(original.getSequenceNumber());
+        makeup.setStartsAt(request.startsAt());
+        makeup.setEndsAt(request.endsAt());
+        makeup.setMeetingUrl(request.meetingUrl() == null ? original.getMeetingUrl() : request.meetingUrl());
+        makeup.setStatus(LessonStatus.PUBLISHED);
+        makeup.setAvailabilityMode(original.getAvailabilityMode());
+        makeup.setReplacesLesson(original);
+        makeup.setCreatedAt(now);
+        makeup.setUpdatedAt(now);
+        makeup = lessonRepository.saveAndFlush(makeup);
+
+        for (LessonContent source : lessonContentRepository.findByLessonId(cancelledLessonId)) {
+            LessonContent copy = new LessonContent();
+            copy.setLesson(makeup);
+            copy.setContentType(source.getContentType());
+            copy.setTitle(source.getTitle());
+            copy.setBodyText(source.getBodyText());
+            copy.setResourceUrl(source.getResourceUrl());
+            copy.setSortOrder(source.getSortOrder());
+            copy.setCreatedAt(now);
+            copy.setUpdatedAt(now);
+            lessonContentRepository.save(copy);
+        }
+
+        auditService.record(actor.getId(), ACTION_MAKEUP_SCHEDULED, ENTITY_TYPE, makeup.getId(),
+                "Scheduled makeup for cancelled lesson " + cancelledLessonId + " starting at "
+                        + request.startsAt() + ".");
+
+        notifyStudents(makeup, NotificationType.LESSON_MAKEUP_SCHEDULED, "makeup:" + makeup.getId(),
+                "Makeup lesson scheduled: " + makeup.getTitle(),
+                "A makeup for the cancelled lesson '" + original.getTitle() + "' (" + original.getCourse().getSlug()
+                        + ") is scheduled for " + request.startsAt() + ".");
+
+        return lessonService.getLesson(makeup.getId());
+    }
+
+    /** One notification per actively enrolled student; the dedup key makes repeats a no-op. */
+    private void notifyStudents(Lesson lesson, String type, String keyPrefix, String subject, String body) {
+        List<Enrollment> enrollments = enrollmentRepository.findByCourseIdWithDetails(lesson.getCourse().getId());
+        for (Enrollment enrollment : enrollments) {
+            if (EnrollmentStatus.ACTIVE.equals(enrollment.getStatus())) {
+                String email = enrollment.getStudent().getEmail();
+                notificationService.enqueueOnce(type, email, subject, body, keyPrefix + ":" + email);
+            }
+        }
+    }
+
+    private Lesson requireLesson(UUID lessonId) {
+        return lessonRepository.findById(lessonId)
+                .orElseThrow(() -> new NoSuchElementException("No lesson found with id '" + lessonId + "'"));
+    }
+}

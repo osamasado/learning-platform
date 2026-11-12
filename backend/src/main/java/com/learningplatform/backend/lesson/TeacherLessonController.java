@@ -27,6 +27,7 @@ import lombok.RequiredArgsConstructor;
 public class TeacherLessonController {
 
     private final LessonService lessonService;
+    private final LessonWorkflowService lessonWorkflowService;
     private final LessonAccess lessonAccess;
 
     @GetMapping("/courses/{courseId}/lessons")
@@ -60,6 +61,21 @@ public class TeacherLessonController {
         lessonAccess.requireTeacherOfLesson(teacher, lessonId);
         lessonService.deleteLesson(lessonId);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/lessons/{lessonId}/cancel")
+    public LessonDto cancelLesson(@AuthenticationPrincipal User teacher, @PathVariable UUID lessonId,
+            @Valid @RequestBody CancelLessonRequest request) {
+        lessonAccess.requireTeacherOfLesson(teacher, lessonId);
+        return lessonWorkflowService.cancelLesson(teacher, lessonId, request);
+    }
+
+    @PostMapping("/lessons/{lessonId}/makeup")
+    public ResponseEntity<LessonDto> scheduleMakeup(@AuthenticationPrincipal User teacher,
+            @PathVariable UUID lessonId, @Valid @RequestBody MakeupLessonRequest request) {
+        lessonAccess.requireTeacherOfLesson(teacher, lessonId);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(lessonWorkflowService.scheduleMakeup(teacher, lessonId, request));
     }
 
     @GetMapping("/lessons/{lessonId}/content")
