@@ -2,6 +2,7 @@ package com.learningplatform.backend.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -50,6 +51,10 @@ public class SecurityConfig {
                         .requestMatchers(CorsUtils::isPreFlightRequest).permitAll()
                         .requestMatchers("/api/v1/public/**", "/api/v1/auth/**", "/actuator/health")
                         .permitAll()
+                        // Signed media download: the URL signature and expiry are the credential
+                        // (see MediaController). Only GET, and only this exact shape; issuing a
+                        // signed URL (POST /media/{id}/signed-url) stays authenticated.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/media/*/content").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole(Role.ADMIN.toUpperCase())
                         .requestMatchers("/api/v1/teacher/**").hasRole(Role.TEACHER.toUpperCase())
                         .requestMatchers("/api/v1/student/**").hasRole(Role.STUDENT.toUpperCase())
