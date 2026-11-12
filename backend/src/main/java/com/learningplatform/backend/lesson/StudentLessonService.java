@@ -76,9 +76,33 @@ public class StudentLessonService {
 
         List<LessonContentDto> contents = lessonContentRepository.findByLessonId(lessonId).stream()
                 .map(c -> new LessonContentDto(c.getId(), lessonId, c.getContentType(), c.getTitle(),
-                        c.getBodyText(), c.getResourceUrl(), c.getSortOrder()))
+                        c.getBodyText(), c.getResourceUrl(),
+                        c.getMediaAsset() == null ? null : c.getMediaAsset().getId(), c.getSortOrder()))
                 .toList();
         return new StudentLessonDetailDto(toDto(lesson, null), lesson.getMeetingUrl(), contents);
+    }
+
+    /**
+     * True when the student may currently read a lesson that uses the asset: active enrollment, lesson
+     * visible (not a draft), and unlocked by its availability rule right now. Same rules as
+     * {@link #getLesson}, so a locked lesson cannot leak its files through the media endpoints.
+     */
+    @Transactional(readOnly = true)
+    public boolean hasUnlockedLessonUsingAsset(User student, UUID assetId) {
+        Instant now = Instant.now();
+        for (Lesson lesson : lessonContentRepository.findLessonsUsingAsset(assetId)) {
+            UUID courseId = lesson.getCourse().getId();
+            if (!enrollmentRepository.existsByCourseIdAndStudentIdAndStatus(courseId, student.getId(),
+                    EnrollmentStatus.ACTIVE)) {
+                continue;
+            }
+            List<Lesson> visible = visibleLessons(courseId);
+            boolean isVisible = visible.stream().anyMatch(l -> l.getId().equals(lesson.getId()));
+            if (isVisible && lockReason(lesson, visible, now) == null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void requireActiveEnrollment(User student, UUID courseId) {

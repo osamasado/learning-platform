@@ -115,6 +115,7 @@ public class LessonWorkflowService {
             copy.setTitle(source.getTitle());
             copy.setBodyText(source.getBodyText());
             copy.setResourceUrl(source.getResourceUrl());
+            copy.setMediaAsset(source.getMediaAsset());
             copy.setSortOrder(source.getSortOrder());
             copy.setCreatedAt(now);
             copy.setUpdatedAt(now);

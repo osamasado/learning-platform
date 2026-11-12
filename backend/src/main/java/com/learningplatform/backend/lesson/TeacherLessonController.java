@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.learningplatform.backend.media.MediaAccessService;
 import com.learningplatform.backend.security.User;
 
 import jakarta.validation.Valid;
@@ -29,6 +30,7 @@ public class TeacherLessonController {
     private final LessonService lessonService;
     private final LessonWorkflowService lessonWorkflowService;
     private final LessonAccess lessonAccess;
+    private final MediaAccessService mediaAccessService;
 
     @GetMapping("/courses/{courseId}/lessons")
     public List<LessonDto> listLessons(@AuthenticationPrincipal User teacher, @PathVariable UUID courseId) {
@@ -88,6 +90,9 @@ public class TeacherLessonController {
     public ResponseEntity<LessonContentDto> addContent(@AuthenticationPrincipal User teacher,
             @PathVariable UUID lessonId, @Valid @RequestBody CreateLessonContentRequest request) {
         lessonAccess.requireTeacherOfLesson(teacher, lessonId);
+        if (request.mediaAssetId() != null) {
+            mediaAccessService.requireCanAttach(teacher, request.mediaAssetId());
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(lessonService.addContent(lessonId, request));
     }
 

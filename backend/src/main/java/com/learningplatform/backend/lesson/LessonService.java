@@ -11,6 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.learningplatform.backend.common.InvalidRequestException;
 import com.learningplatform.backend.course.Course;
 import com.learningplatform.backend.course.CourseRepository;
+import com.learningplatform.backend.media.MediaAsset;
+import com.learningplatform.backend.media.MediaAssetRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -26,10 +28,12 @@ public class LessonService {
 
     private static final String DEFAULT_AVAILABILITY_MODE = "sequential";
     private static final String TEXT = "text";
+    private static final String LINK = "link";
 
     private final LessonRepository lessonRepository;
     private final LessonContentRepository lessonContentRepository;
     private final CourseRepository courseRepository;
+    private final MediaAssetRepository mediaAssetRepository;
 
     @Transactional(readOnly = true)
     public List<LessonDto> listLessons(UUID courseId) {
@@ -118,7 +122,8 @@ public class LessonService {
     @Transactional
     public LessonContentDto addContent(UUID lessonId, CreateLessonContentRequest request) {
         Lesson lesson = requireEditableLesson(lessonId);
-        requirePayload(request.contentType(), request.bodyText(), request.resourceUrl());
+        MediaAsset mediaAsset = resolveMedia(request.contentType(), request.resourceUrl(), request.mediaAssetId());
+        requirePayload(request.contentType(), request.bodyText(), request.resourceUrl(), mediaAsset != null);
 
         Instant now = Instant.now();
         LessonContent content = new LessonContent();
@@ -127,6 +132,7 @@ public class LessonService {
         content.setTitle(request.title().strip());
         content.setBodyText(request.bodyText());
         content.setResourceUrl(request.resourceUrl());
+        content.setMediaAsset(mediaAsset);
         content.setSortOrder(request.sortOrder() == null ? 0 : request.sortOrder());
         content.setCreatedAt(now);
         content.setUpdatedAt(now);
@@ -145,12 +151,17 @@ public class LessonService {
             content.setBodyText(request.bodyText());
         }
         if (request.resourceUrl() != null) {
+            if (content.getMediaAsset() != null) {
+                throw new InvalidRequestException(
+                        "This content uses an uploaded file; delete it and add new content to use a URL instead.");
+            }
             content.setResourceUrl(request.resourceUrl());
         }
         if (request.sortOrder() != null) {
             content.setSortOrder(request.sortOrder());
         }
-        requirePayload(content.getContentType(), content.getBodyText(), content.getResourceUrl());
+        requirePayload(content.getContentType(), content.getBodyText(), content.getResourceUrl(),
+                content.getMediaAsset() != null);
         content.setUpdatedAt(Instant.now());
         return toDto(lessonContentRepository.save(content));
     }
@@ -161,14 +172,46 @@ public class LessonService {
         lessonContentRepository.delete(requireContent(lessonId, contentId));
     }
 
-    private void requirePayload(String contentType, String bodyText, String resourceUrl) {
+    private void requirePayload(String contentType, String bodyText, String resourceUrl, boolean hasMedia) {
+        boolean hasUrl = resourceUrl != null && !resourceUrl.isBlank();
         if (TEXT.equals(contentType)) {
             if (bodyText == null || bodyText.isBlank()) {
                 throw new InvalidRequestException("Text content requires bodyText.");
             }
-        } else if (resourceUrl == null || resourceUrl.isBlank()) {
-            throw new InvalidRequestException("Content of type '" + contentType + "' requires resourceUrl.");
+        } else if (LINK.equals(contentType)) {
+            if (!hasUrl) {
+                throw new InvalidRequestException("Link content requires resourceUrl.");
+            }
+        } else if (!hasUrl && !hasMedia) {
+            throw new InvalidRequestException(
+                    "Content of type '" + contentType + "' requires resourceUrl or an uploaded file.");
         }
+    }
+
+    /** Resolves and validates an uploaded asset for a new content item; null when none was given. */
+    private MediaAsset resolveMedia(String contentType, String resourceUrl, UUID mediaAssetId) {
+        if (mediaAssetId == null) {
+            return null;
+        }
+        if (TEXT.equals(contentType) || LINK.equals(contentType)) {
+            throw new InvalidRequestException("Only video, audio, and document content can use an uploaded file.");
+        }
+        if (resourceUrl != null && !resourceUrl.isBlank()) {
+            throw new InvalidRequestException("Provide either resourceUrl or mediaAssetId, not both.");
+        }
+        MediaAsset asset = mediaAssetRepository.findById(mediaAssetId)
+                .orElseThrow(() -> new InvalidRequestException("Unknown media asset '" + mediaAssetId + "'."));
+        String mime = asset.getContentType();
+        boolean compatible = switch (contentType) {
+            case "video" -> mime.startsWith("video/");
+            case "audio" -> mime.startsWith("audio/");
+            default -> mime.equals("application/pdf") || mime.startsWith("image/");
+        };
+        if (!compatible) {
+            throw new InvalidRequestException(
+                    "The uploaded file (" + mime + ") does not fit content of type '" + contentType + "'.");
+        }
+        return asset;
     }
 
     private void requireValidSchedule(Instant startsAt, Instant endsAt) {
@@ -220,6 +263,7 @@ public class LessonService {
 
     private LessonContentDto toDto(LessonContent content) {
         return new LessonContentDto(content.getId(), content.getLesson().getId(), content.getContentType(),
-                content.getTitle(), content.getBodyText(), content.getResourceUrl(), content.getSortOrder());
+                content.getTitle(), content.getBodyText(), content.getResourceUrl(),
+                content.getMediaAsset() == null ? null : content.getMediaAsset().getId(), content.getSortOrder());
     }
 }

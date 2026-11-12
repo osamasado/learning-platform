@@ -3,6 +3,8 @@ package com.learningplatform.backend.lesson;
 import java.time.Instant;
 import java.util.UUID;
 
+import com.learningplatform.backend.media.MediaAsset;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -42,6 +44,10 @@ public class LessonContent {
 
     @Column(name = "resource_url")
     private String resourceUrl;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "media_asset_id")
+    private MediaAsset mediaAsset;
 
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
