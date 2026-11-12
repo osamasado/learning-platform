@@ -1,4 +1,5 @@
 import { Route, Routes } from "react-router-dom";
+import { AdminCalendarPage } from "./admin/AdminCalendarPage";
 import { AdminCoursesPage } from "./admin/AdminCoursesPage";
 import { AdminDashboardPage } from "./admin/AdminDashboardPage";
 import { AdminEnrollmentsPage } from "./admin/AdminEnrollmentsPage";
@@ -14,6 +15,7 @@ import { CoursesPage } from "./pages/CoursesPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { TrialBookingPage } from "./pages/TrialBookingPage";
+import { TeacherCalendarPage } from "./teacher/TeacherCalendarPage";
 import { TeacherDashboardPage } from "./teacher/TeacherDashboardPage";
 import { TeacherLayout } from "./teacher/TeacherLayout";
 
@@ -37,12 +39,14 @@ export function App() {
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="courses" element={<AdminCoursesPage />} />
           <Route path="enrollments" element={<AdminEnrollmentsPage />} />
+          <Route path="calendar" element={<AdminCalendarPage />} />
         </Route>
       </Route>
 
       <Route path="teacher" element={<ProtectedRoute allowedRoles={["teacher"]} />}>
         <Route element={<TeacherLayout />}>
           <Route index element={<TeacherDashboardPage />} />
+          <Route path="calendar" element={<TeacherCalendarPage />} />
         </Route>
       </Route>
     </Routes>

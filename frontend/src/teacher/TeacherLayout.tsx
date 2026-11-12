@@ -2,6 +2,11 @@ import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useTheme } from "../theme/useTheme";
 
+const navItems = [
+  { to: "/teacher", label: "Dashboard" },
+  { to: "/teacher/calendar", label: "Calendar" },
+];
+
 export function TeacherLayout() {
   const { user, logout } = useAuth();
   const { theme, toggle } = useTheme();
@@ -13,6 +18,21 @@ export function TeacherLayout() {
           <NavLink to="/teacher" className="brand">
             Learning Platform — Teacher
           </NavLink>
+          <nav aria-label="Teacher navigation">
+            <ul className="nav-list">
+              {navItems.map((item) => (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    className={({ isActive }) => (isActive ? "nav-link nav-link--active" : "nav-link")}
+                    end={item.to === "/teacher"}
+                  >
+                    {item.label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
           <div className="admin-header-actions">
             <button type="button" className="button button--secondary" onClick={toggle}>
               {theme === "dark" ? "Light mode" : "Dark mode"}
