@@ -48,6 +48,10 @@ public class Notification {
     @Column(nullable = false)
     private String status;
 
+    /** When set, at most one notification with this key ever exists (unique index). */
+    @Column(name = "dedup_key")
+    private String dedupKey;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
