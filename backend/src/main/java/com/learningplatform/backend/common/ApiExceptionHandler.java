@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.learningplatform.backend.auth.TooManyAttemptsException;
+import com.learningplatform.backend.lesson.LessonLockedException;
 
 /**
  * Translates exceptions into RFC 7807 Problem Details, per the project's API
@@ -40,6 +41,15 @@ public class ApiExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
         problem.setTitle("Invalid request");
         problem.setType(URI.create("https://learning-platform.example/problems/invalid-request"));
+        return problem;
+    }
+
+    @ExceptionHandler(LessonLockedException.class)
+    public ProblemDetail handleLessonLocked(LessonLockedException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+        problem.setTitle("Lesson locked");
+        problem.setType(URI.create("https://learning-platform.example/problems/lesson-locked"));
+        problem.setProperty("reason", ex.getReason());
         return problem;
     }
 
