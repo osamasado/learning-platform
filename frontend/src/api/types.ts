@@ -73,6 +73,27 @@ export interface AdminCourse {
   updatedAt: string;
 }
 
+export interface CalendarLesson {
+  id: string;
+  courseId: string;
+  courseSlug: string;
+  title: string;
+  sequenceNumber: number;
+  startsAt: string;
+  endsAt: string | null;
+  status: string;
+}
+
+export interface TeacherCourse {
+  id: string;
+  slug: string;
+  title: string;
+  status: string;
+  level: string;
+  language: string;
+  durationWeeks: number;
+}
+
 export interface AdminEnrollment {
   id: string;
   courseId: string;
