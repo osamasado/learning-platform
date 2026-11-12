@@ -7,6 +7,7 @@ const navItems = [
   { to: "/admin/users", label: "Users" },
   { to: "/admin/courses", label: "Courses" },
   { to: "/admin/enrollments", label: "Enrollments" },
+  { to: "/admin/calendar", label: "Calendar" },
 ];
 
 export function AdminLayout() {

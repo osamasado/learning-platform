@@ -15,6 +15,23 @@ public interface LessonRepository extends JpaRepository<Lesson, UUID> {
     @Query("SELECT l.course.id FROM Lesson l WHERE l.id = :lessonId")
     java.util.Optional<UUID> findCourseIdById(@Param("lessonId") UUID lessonId);
 
+    // Calendar queries: half-open interval [from, to). Two course variants instead of an optional
+    // parameter because a null UUID parameter cannot be typed reliably by PostgreSQL.
+    @Query("SELECT l FROM Lesson l JOIN FETCH l.course WHERE l.startsAt >= :from AND l.startsAt < :to "
+            + "ORDER BY l.startsAt, l.sequenceNumber")
+    List<Lesson> findScheduledBetween(@Param("from") java.time.Instant from, @Param("to") java.time.Instant to);
+
+    @Query("SELECT l FROM Lesson l JOIN FETCH l.course WHERE l.startsAt >= :from AND l.startsAt < :to "
+            + "AND l.course.id = :courseId ORDER BY l.startsAt, l.sequenceNumber")
+    List<Lesson> findScheduledBetweenForCourse(@Param("from") java.time.Instant from,
+            @Param("to") java.time.Instant to, @Param("courseId") UUID courseId);
+
+    @Query("SELECT l FROM Lesson l JOIN FETCH l.course WHERE l.startsAt >= :from AND l.startsAt < :to "
+            + "AND l.course.id IN (SELECT ct.course.id FROM CourseTeacher ct WHERE ct.teacher.id = :teacherId) "
+            + "ORDER BY l.startsAt, l.sequenceNumber")
+    List<Lesson> findScheduledBetweenForTeacher(@Param("from") java.time.Instant from,
+            @Param("to") java.time.Instant to, @Param("teacherId") UUID teacherId);
+
     /** Used to reject duplicate sequence numbers up front with a clear message (cancelled lessons free their slot). */
     boolean existsByCourseIdAndSequenceNumberAndStatusNot(UUID courseId, int sequenceNumber, String status);
 }

@@ -315,6 +315,107 @@ textarea:focus-visible {
   letter-spacing: 0.03em;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.plain-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.calendar__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}
+
+.calendar__title {
+  margin: 0;
+  margin-inline-start: auto;
+  font-size: 1.25rem;
+}
+
+.calendar__scroll {
+  overflow-x: auto;
+}
+
+.calendar__grid {
+  width: 100%;
+  min-width: 42rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.calendar__grid th {
+  padding: 0.5rem;
+  text-align: start;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  border-block-end: 1px solid var(--color-border);
+}
+
+.calendar__day {
+  vertical-align: top;
+  height: 6.5rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--color-border);
+}
+
+.calendar__day--outside {
+  background: var(--color-surface);
+  color: var(--color-muted);
+}
+
+.calendar__day[aria-current="date"] {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.calendar__date {
+  font-weight: 600;
+}
+
+.calendar__lessons {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+}
+
+.calendar__lesson {
+  padding: 0.15rem 0.35rem;
+  border-inline-start: 3px solid var(--color-primary);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.calendar__lesson--cancelled {
+  border-inline-start-color: var(--color-danger);
+  text-decoration: line-through;
+}
+
+.calendar__time {
+  font-weight: 600;
+}
+
+.calendar__course,
+.calendar__status {
+  color: var(--color-muted);
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.001ms !important;
