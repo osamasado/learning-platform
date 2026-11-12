@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,6 +14,7 @@ import com.learningplatform.backend.course.Course;
 import com.learningplatform.backend.course.CourseRepository;
 import com.learningplatform.backend.media.MediaAsset;
 import com.learningplatform.backend.media.MediaAssetRepository;
+import com.learningplatform.backend.meeting.LessonMeetingEvent;
 
 import lombok.RequiredArgsConstructor;
 
@@ -34,6 +36,7 @@ public class LessonService {
     private final LessonContentRepository lessonContentRepository;
     private final CourseRepository courseRepository;
     private final MediaAssetRepository mediaAssetRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public List<LessonDto> listLessons(UUID courseId) {
@@ -66,7 +69,9 @@ public class LessonService {
                 request.availabilityMode() == null ? DEFAULT_AVAILABILITY_MODE : request.availabilityMode());
         lesson.setCreatedAt(now);
         lesson.setUpdatedAt(now);
-        return toDto(lessonRepository.save(lesson));
+        Lesson saved = lessonRepository.save(lesson);
+        eventPublisher.publishEvent(new LessonMeetingEvent(saved.getId(), LessonMeetingEvent.Action.SYNC));
+        return toDto(saved);
     }
 
     @Transactional
@@ -100,7 +105,9 @@ public class LessonService {
             lesson.setAvailabilityMode(request.availabilityMode());
         }
         lesson.setUpdatedAt(Instant.now());
-        return toDto(lessonRepository.saveAndFlush(lesson));
+        Lesson saved = lessonRepository.saveAndFlush(lesson);
+        eventPublisher.publishEvent(new LessonMeetingEvent(saved.getId(), LessonMeetingEvent.Action.SYNC));
+        return toDto(saved);
     }
 
     /** Only drafts can be deleted; anything students may have seen must be cancelled instead (later slice). */
