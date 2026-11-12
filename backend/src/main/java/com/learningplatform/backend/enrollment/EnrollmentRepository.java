@@ -23,4 +23,7 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, UUID> {
     Optional<Enrollment> findByIdWithDetails(@Param("id") UUID id);
 
     boolean existsByCourseIdAndStudentIdAndStatusNot(UUID courseId, UUID studentId, String status);
+
+    /** Used by student endpoints to verify an active enrollment (CLAUDE.md section 6). */
+    boolean existsByCourseIdAndStudentIdAndStatus(UUID courseId, UUID studentId, String status);
 }
