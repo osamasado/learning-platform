@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,6 +14,7 @@ import com.learningplatform.backend.common.InvalidRequestException;
 import com.learningplatform.backend.enrollment.Enrollment;
 import com.learningplatform.backend.enrollment.EnrollmentRepository;
 import com.learningplatform.backend.enrollment.EnrollmentStatus;
+import com.learningplatform.backend.meeting.LessonMeetingEvent;
 import com.learningplatform.backend.notification.NotificationService;
 import com.learningplatform.backend.notification.NotificationType;
 import com.learningplatform.backend.security.User;
@@ -41,6 +43,7 @@ public class LessonWorkflowService {
     private final AuditService auditService;
     private final NotificationService notificationService;
     private final LessonService lessonService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public LessonDto cancelLesson(User actor, UUID lessonId, CancelLessonRequest request) {
@@ -63,6 +66,7 @@ public class LessonWorkflowService {
         lesson.setCancellationReason(reason);
         lesson.setUpdatedAt(now);
         lessonRepository.saveAndFlush(lesson);
+        eventPublisher.publishEvent(new LessonMeetingEvent(lessonId, LessonMeetingEvent.Action.CANCEL));
 
         auditService.record(actor.getId(), ACTION_CANCELLED, ENTITY_TYPE, lessonId,
                 "Cancelled lesson " + lesson.getSequenceNumber() + " '" + lesson.getTitle() + "' of course "
@@ -100,13 +104,17 @@ public class LessonWorkflowService {
         makeup.setSequenceNumber(original.getSequenceNumber());
         makeup.setStartsAt(request.startsAt());
         makeup.setEndsAt(request.endsAt());
-        makeup.setMeetingUrl(request.meetingUrl() == null ? original.getMeetingUrl() : request.meetingUrl());
+        // A provider-created link belongs to the cancelled meeting and is dead: leave it empty so the
+        // meeting provider creates a fresh one. A manually entered link is carried over.
+        String inheritedUrl = original.getMeetingExternalId() != null ? null : original.getMeetingUrl();
+        makeup.setMeetingUrl(request.meetingUrl() == null ? inheritedUrl : request.meetingUrl());
         makeup.setStatus(LessonStatus.PUBLISHED);
         makeup.setAvailabilityMode(original.getAvailabilityMode());
         makeup.setReplacesLesson(original);
         makeup.setCreatedAt(now);
         makeup.setUpdatedAt(now);
         makeup = lessonRepository.saveAndFlush(makeup);
+        eventPublisher.publishEvent(new LessonMeetingEvent(makeup.getId(), LessonMeetingEvent.Action.SYNC));
 
         for (LessonContent source : lessonContentRepository.findByLessonId(cancelledLessonId)) {
             LessonContent copy = new LessonContent();
