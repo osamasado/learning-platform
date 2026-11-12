@@ -54,7 +54,7 @@ GDPR/EU compliance and WCAG 2.2 AA accessibility as hard requirements throughout
 | 0 | Repository audit | Done — no starter code existed; this repo was scaffolded from scratch |
 | 1 | Foundation (DB, migrations, CI, error handling) | In progress — PostgreSQL + Flyway + Docker Compose and CI (issue #12) done |
 | 2 | Authentication and authorization | Done — SecurityConfig/User foundation (#21), login/logout (#22), `/me` (#25), activation (#23), password reset (#24), and route-level RBAC (#26) all done; #27 (security tests) closed as covered by existing tests, since its remaining criteria need Phase 3/4 domain data that doesn't exist yet |
-| 3 | Courses, users, enrollment | In progress — admin CRUD for teacher/student profiles (#34), courses (#35), teacher-course assignment (#36), enrollment lifecycle (#37), and invitation flow (#38) done; #39 not yet implemented |
+| 3 | Courses, users, enrollment | Done — admin CRUD for teacher/student profiles (#34), courses (#35), teacher-course assignment (#36), enrollment lifecycle (#37), invitation flow (#38), and admin/teacher UI foundations (#39) all done |
 | 4 | Scheduling and content (lessons, Zoom, makeup) | Not started |
 | 5 | Assignments and progress | Not started |
 | 6 | Payments | Not started |

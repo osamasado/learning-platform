@@ -3,7 +3,9 @@ package com.learningplatform.backend.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -144,5 +146,22 @@ class SecurityConfigTest {
 
         mockMvc.perform(get("/api/v1/student/does-not-exist-yet").session(studentSession))
                 .andExpect(status().isNotFound());
+    }
+
+    /**
+     * Regression test for #39: CORS must be wired into the Spring Security filter chain
+     * itself (not just the MVC {@code WebMvcConfigurer} layer), and preflight OPTIONS
+     * requests must be permitted unauthenticated - otherwise a browser-based admin/teacher
+     * UI can never get past a 401/403 on its very first cross-origin request, since the
+     * browser discards the actual request when the preflight fails.
+     */
+    @Test
+    void corsPreflightToAdminRouteIsPermittedWithCorsHeaders() throws Exception {
+        mockMvc.perform(options("/api/v1/admin/does-not-exist-yet")
+                        .header("Origin", "http://localhost:5173")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
     }
 }
