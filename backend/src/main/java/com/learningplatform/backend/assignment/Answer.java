@@ -6,6 +6,8 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
+import com.learningplatform.backend.media.MediaAsset;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -42,6 +44,11 @@ public class Answer {
 
     @Column(name = "text_response")
     private String textResponse;
+
+    /** The uploaded file of a file or audio question; the bytes are private media. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "media_asset_id")
+    private MediaAsset mediaAsset;
 
     /** Null until the answer is graded. */
     @Column(name = "is_correct")

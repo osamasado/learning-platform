@@ -16,10 +16,14 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.learningplatform.backend.common.InvalidRequestException;
 import com.learningplatform.backend.enrollment.Enrollment;
 import com.learningplatform.backend.lesson.StudentLessonService;
+import com.learningplatform.backend.media.MediaAsset;
+import com.learningplatform.backend.media.MediaAssetRepository;
+import com.learningplatform.backend.media.MediaService;
 import com.learningplatform.backend.security.User;
 
 import lombok.RequiredArgsConstructor;
@@ -43,6 +47,11 @@ public class StudentAssignmentService {
     private final AssignmentAttemptRepository attemptRepository;
     private final AnswerRepository answerRepository;
     private final StudentLessonService studentLessonService;
+    private final MediaService mediaService;
+    private final MediaAssetRepository mediaAssetRepository;
+
+    private static final Set<String> FILE_EXTENSIONS = Set.of("pdf", "png", "jpg", "jpeg");
+    private static final Set<String> AUDIO_EXTENSIONS = Set.of("mp3", "wav", "ogg");
 
     /** Result of {@link #startAttempt}: {@code created} is false when an open attempt was returned. */
     public record StartResult(boolean created, AttemptDto attempt) {
@@ -133,6 +142,52 @@ public class StudentAssignmentService {
         return toDto(attempt);
     }
 
+    /** Replaces the file answer of an upload question; the file goes through the private media rules. */
+    @Transactional
+    public AttemptDto uploadFile(User student, UUID attemptId, UUID questionId, MultipartFile file) {
+        AssignmentAttempt attempt = requireWritableAttempt(student, attemptId);
+        Question question = requireUploadQuestion(attempt, questionId);
+        Set<String> extensions = QuestionType.AUDIO_UPLOAD.equals(question.getQuestionType()) ? AUDIO_EXTENSIONS
+                : FILE_EXTENSIONS;
+        MediaAsset asset = mediaAssetRepository.getReferenceById(mediaService.upload(student, file, extensions).id());
+
+        Instant now = Instant.now();
+        Answer answer = answerRepository.findByAttemptIdAndQuestionId(attemptId, questionId).orElseGet(() -> {
+            Answer created = new Answer();
+            created.setAttempt(attempt);
+            created.setQuestion(question);
+            created.setCreatedAt(now);
+            return created;
+        });
+        answer.setMediaAsset(asset); // a replaced file stays in storage, unreferenced and unreachable
+        answer.setUpdatedAt(now);
+        answerRepository.saveAndFlush(answer);
+        attempt.setUpdatedAt(now);
+        attemptRepository.save(attempt);
+        return toDto(attempt);
+    }
+
+    @Transactional
+    public AttemptDto removeFile(User student, UUID attemptId, UUID questionId) {
+        AssignmentAttempt attempt = requireWritableAttempt(student, attemptId);
+        requireUploadQuestion(attempt, questionId);
+        answerRepository.findByAttemptIdAndQuestionId(attemptId, questionId).ifPresent(answerRepository::delete);
+        answerRepository.flush();
+        attempt.setUpdatedAt(Instant.now());
+        attemptRepository.save(attempt);
+        return toDto(attempt);
+    }
+
+    private Question requireUploadQuestion(AssignmentAttempt attempt, UUID questionId) {
+        Question question = questionRepository.findByIdAndAssignmentId(questionId, attempt.getAssignment().getId())
+                .orElseThrow(() -> new InvalidRequestException(
+                        "Question " + questionId + " does not belong to this assignment."));
+        if (!QuestionType.isUpload(question.getQuestionType())) {
+            throw new InvalidRequestException("This question is not answered with a file.");
+        }
+        return question;
+    }
+
     @Transactional
     public AttemptDto submit(User student, UUID attemptId) {
         AssignmentAttempt attempt = requireWritableAttempt(student, attemptId);
@@ -193,6 +248,9 @@ public class StudentAssignmentService {
     }
 
     private PreparedAnswer prepare(Question question, SaveAnswersRequest.AnswerInput input) {
+        if (QuestionType.isUpload(question.getQuestionType())) {
+            throw new InvalidRequestException("Answer this question by uploading a file, not with this request.");
+        }
         List<UUID> selected = input.selectedOptionIds() == null ? List.of() : input.selectedOptionIds();
         String text = input.textResponse() == null ? "" : input.textResponse().strip();
         boolean shortText = QuestionType.SHORT_TEXT.equals(question.getQuestionType());
@@ -309,7 +367,9 @@ public class StudentAssignmentService {
         List<AttemptDto.AnswerDto> answers = answerRepository.findByAttemptId(attempt.getId()).stream()
                 .map(a -> new AttemptDto.AnswerDto(a.getQuestion().getId(),
                         a.getSelectedOptions().stream().map(QuestionOption::getId).sorted().toList(),
-                        a.getTextResponse(), graded ? a.getCorrect() : null, graded ? a.getScore() : null))
+                        a.getTextResponse(), a.getMediaAsset() == null ? null : a.getMediaAsset().getId(),
+                        a.getMediaAsset() == null ? null : a.getMediaAsset().getOriginalFilename(),
+                        graded ? a.getCorrect() : null, graded ? a.getScore() : null))
                 .toList();
         BigDecimal maxScore = graded ? questionRepository.findByAssignmentId(attempt.getAssignment().getId())
                 .stream().map(Question::getPoints).reduce(BigDecimal.ZERO, BigDecimal::add) : null;

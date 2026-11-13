@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
+import com.learningplatform.backend.assignment.AnswerRepository;
 import com.learningplatform.backend.common.InvalidRequestException;
 import com.learningplatform.backend.lesson.LessonContentRepository;
 import com.learningplatform.backend.lesson.StudentLessonService;
@@ -19,9 +20,10 @@ import lombok.RequiredArgsConstructor;
  * authorization).
  * <ul>
  *   <li>Admins: any asset.</li>
- *   <li>Teachers: assets they uploaded, or assets used by lessons of courses they are assigned to.</li>
+ *   <li>Teachers: assets they uploaded, or assets used by lessons or submitted as answers in courses they
+ *       are assigned to.</li>
  *   <li>Students: assets used by an <em>unlocked</em> lesson of a course they are actively enrolled
- *       in, so a locked lesson cannot leak its files.</li>
+ *       in, so a locked lesson cannot leak its files, and the files they submitted themselves.</li>
  * </ul>
  */
 @Service
@@ -31,6 +33,7 @@ public class MediaAccessService {
     private final MediaAssetRepository mediaAssetRepository;
     private final LessonContentRepository lessonContentRepository;
     private final StudentLessonService studentLessonService;
+    private final AnswerRepository answerRepository;
 
     public void requireCanDownload(User user, UUID assetId) {
         MediaAsset asset = mediaAssetRepository.findById(assetId)
@@ -39,8 +42,10 @@ public class MediaAccessService {
         boolean allowed = switch (user.getRole()) {
             case Role.ADMIN -> true;
             case Role.TEACHER -> asset.getUploaderId().equals(user.getId())
-                    || lessonContentRepository.countTeacherAccessToAsset(assetId, user.getId()) > 0;
-            case Role.STUDENT -> studentLessonService.hasUnlockedLessonUsingAsset(user, assetId);
+                    || lessonContentRepository.countTeacherAccessToAsset(assetId, user.getId()) > 0
+                    || answerRepository.countTeacherAccessToAsset(assetId, user.getId()) > 0;
+            case Role.STUDENT -> studentLessonService.hasUnlockedLessonUsingAsset(user, assetId)
+                    || answerRepository.countStudentAccessToAsset(assetId, user.getId()) > 0;
             default -> false;
         };
         if (!allowed) {

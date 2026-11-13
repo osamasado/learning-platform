@@ -4,15 +4,19 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.learningplatform.backend.security.User;
 
@@ -56,6 +60,20 @@ public class StudentAssignmentController {
     public AttemptDto saveAnswers(@AuthenticationPrincipal User student, @PathVariable UUID attemptId,
             @Valid @RequestBody SaveAnswersRequest request) {
         return studentAssignmentService.saveAnswers(student, attemptId, request);
+    }
+
+    /** Answers a file or audio question; the file is validated by the private media rules and rate-limited. */
+    @PostMapping(value = "/attempts/{attemptId}/questions/{questionId}/file",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public AttemptDto uploadFile(@AuthenticationPrincipal User student, @PathVariable UUID attemptId,
+            @PathVariable UUID questionId, @RequestParam("file") MultipartFile file) {
+        return studentAssignmentService.uploadFile(student, attemptId, questionId, file);
+    }
+
+    @DeleteMapping("/attempts/{attemptId}/questions/{questionId}/file")
+    public AttemptDto removeFile(@AuthenticationPrincipal User student, @PathVariable UUID attemptId,
+            @PathVariable UUID questionId) {
+        return studentAssignmentService.removeFile(student, attemptId, questionId);
     }
 
     @PostMapping("/attempts/{attemptId}/submit")

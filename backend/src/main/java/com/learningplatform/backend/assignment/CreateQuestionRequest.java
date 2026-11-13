@@ -16,11 +16,12 @@ import jakarta.validation.constraints.Size;
 /**
  * single_choice: 2-10 options, exactly one correct. multiple_choice: 2-10 options, at least one
  * correct. true_false: exactly two options, exactly one correct. short_text: no options; optional
- * {@code acceptedAnswers} (without them the question is graded by hand).
+ * {@code acceptedAnswers} (without them the question is graded by hand). file_upload and audio_upload: no options and no
+ * accepted answers; the student uploads a file and a teacher grades it.
  */
 public record CreateQuestionRequest(
-        @NotBlank @Pattern(regexp = "^(single_choice|multiple_choice|true_false|short_text)$",
-                message = "questionType must be one of: single_choice, multiple_choice, true_false, short_text")
+        @NotBlank @Pattern(regexp = "^(single_choice|multiple_choice|true_false|short_text|file_upload|audio_upload)$",
+                message = "questionType must be one of: single_choice, multiple_choice, true_false, short_text, file_upload, audio_upload")
         String questionType,
         @NotBlank @Size(max = 10000) String prompt,
         @NotNull @DecimalMin("0.01") @DecimalMax("1000") @Digits(integer = 4, fraction = 2) BigDecimal points,

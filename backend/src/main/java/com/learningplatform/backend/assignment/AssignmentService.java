@@ -199,6 +199,12 @@ public class AssignmentService {
                     throw new InvalidRequestException("A short-text question cannot have options.");
                 }
             }
+            case QuestionType.FILE_UPLOAD, QuestionType.AUDIO_UPLOAD -> {
+                if (!opts.isEmpty()) {
+                    throw new InvalidRequestException("An upload question cannot have options.");
+                }
+                requireNoAcceptedAnswers(answers);
+            }
             default -> throw new InvalidRequestException("Unsupported question type '" + question.getQuestionType() + "'.");
         }
 
@@ -215,7 +221,8 @@ public class AssignmentService {
         boolean shortText = QuestionType.SHORT_TEXT.equals(question.getQuestionType());
         question.setAcceptedAnswers(shortText && !answers.isEmpty() ? new ArrayList<>(answers) : null);
         // Choice questions are always auto-graded; short text only when there is an answer key.
-        question.setAutoGraded(!shortText || !answers.isEmpty());
+        question.setAutoGraded(!QuestionType.isUpload(question.getQuestionType())
+                && (!shortText || !answers.isEmpty()));
     }
 
     private void requireOptionCount(List<QuestionOptionRequest> options, int min, int max, String what) {

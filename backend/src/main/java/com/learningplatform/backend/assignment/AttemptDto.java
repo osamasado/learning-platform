@@ -22,7 +22,8 @@ public record AttemptDto(
         BigDecimal maxScore,
         List<AnswerDto> answers) {
 
-    public record AnswerDto(UUID questionId, List<UUID> selectedOptionIds, String textResponse, Boolean correct,
-            BigDecimal score) {
+    /** {@code mediaAssetId} and {@code fileName} describe an uploaded file; fetch it via a signed URL. */
+    public record AnswerDto(UUID questionId, List<UUID> selectedOptionIds, String textResponse, UUID mediaAssetId,
+            String fileName, Boolean correct, BigDecimal score) {
     }
 }

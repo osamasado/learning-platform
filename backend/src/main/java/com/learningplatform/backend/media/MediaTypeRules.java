@@ -52,7 +52,7 @@ final class MediaTypeRules {
         return contentType;
     }
 
-    private static String extensionOf(String filename) {
+    static String extensionOf(String filename) {
         int dot = filename.lastIndexOf('.');
         return dot < 0 ? "" : filename.substring(dot + 1).toLowerCase(Locale.ROOT);
     }
