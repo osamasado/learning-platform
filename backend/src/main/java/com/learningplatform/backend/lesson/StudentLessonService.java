@@ -2,17 +2,24 @@ package com.learningplatform.backend.lesson;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.learningplatform.backend.course.CourseRepository;
+import com.learningplatform.backend.enrollment.Enrollment;
 import com.learningplatform.backend.enrollment.EnrollmentRepository;
 import com.learningplatform.backend.enrollment.EnrollmentStatus;
+import com.learningplatform.backend.progress.LessonProgressDto;
+import com.learningplatform.backend.progress.LessonProgressService;
+import com.learningplatform.backend.progress.LessonProgressStatus;
 import com.learningplatform.backend.security.User;
 
 import lombok.RequiredArgsConstructor;
@@ -26,10 +33,10 @@ import lombok.RequiredArgsConstructor;
  *   <li>Drafts are invisible to students (404). Cancelled lessons are listed but always locked.</li>
  *   <li>{@code always}: open once published.</li>
  *   <li>{@code scheduled}: open once {@code startsAt} has passed; locked if it has no start time.</li>
- *   <li>{@code sequential}: the first visible lesson is open; every later one requires the previous
- *       visible lesson to be {@code completed}. This is the interim rule: Phase 5 replaces it with
- *       per-student lesson progress plus any required-to-unlock assignment (the
- *       {@link #previousLessonSatisfied} method is the single place to change).</li>
+ *   <li>{@code sequential}: the first visible lesson is open; every later one requires the student to
+ *       have completed the previous visible lesson (per-student {@code lesson_progress}). Required
+ *       assignments join this rule later (the {@link #previousLessonSatisfied} method is the single
+ *       place to change).</li>
  * </ul>
  */
 @Service
@@ -45,41 +52,71 @@ public class StudentLessonService {
     private final LessonContentRepository lessonContentRepository;
     private final CourseRepository courseRepository;
     private final EnrollmentRepository enrollmentRepository;
+    private final LessonProgressService progressService;
 
     @Transactional(readOnly = true)
     public List<StudentLessonDto> listLessons(User student, UUID courseId) {
         if (!courseRepository.existsById(courseId)) {
             throw new NoSuchElementException("No course found with id '" + courseId + "'");
         }
-        requireActiveEnrollment(student, courseId);
+        Enrollment enrollment = requireActiveEnrollment(student, courseId);
 
         List<Lesson> visible = visibleLessons(courseId);
+        Map<UUID, LessonProgressDto> progress = progressService.progressByLesson(enrollment.getId());
+        Set<UUID> completed = completedIds(progress);
         Instant now = Instant.now();
-        return visible.stream().map(lesson -> toDto(lesson, lockReason(lesson, visible, now))).toList();
+        return visible.stream()
+                .map(lesson -> toDto(lesson, lockReason(lesson, visible, now, completed),
+                        progressStatus(progress, lesson.getId())))
+                .toList();
     }
 
-    @Transactional(readOnly = true)
+    /** Opening an unlocked lesson records "in progress" for the student, so this is not read-only. */
+    @Transactional
     public StudentLessonDetailDto getLesson(User student, UUID lessonId) {
-        UUID courseId = lessonRepository.findCourseIdById(lessonId)
-                .orElseThrow(() -> new NoSuchElementException("No lesson found with id '" + lessonId + "'"));
-        requireActiveEnrollment(student, courseId);
-
-        List<Lesson> visible = visibleLessons(courseId);
-        Lesson lesson = visible.stream().filter(l -> l.getId().equals(lessonId)).findFirst()
-                // A draft is indistinguishable from a lesson that does not exist.
-                .orElseThrow(() -> new NoSuchElementException("No lesson found with id '" + lessonId + "'"));
-
-        String reason = lockReason(lesson, visible, Instant.now());
-        if (reason != null) {
-            throw new LessonLockedException(reason);
-        }
+        OpenedLesson opened = requireUnlockedLesson(student, lessonId);
+        Lesson lesson = opened.lesson();
+        progressService.recordOpened(opened.enrollment(), lessonId);
+        String progress = progressStatus(progressService.progressByLesson(opened.enrollment().getId()), lessonId);
 
         List<LessonContentDto> contents = lessonContentRepository.findByLessonId(lessonId).stream()
                 .map(c -> new LessonContentDto(c.getId(), lessonId, c.getContentType(), c.getTitle(),
                         c.getBodyText(), c.getResourceUrl(),
                         c.getMediaAsset() == null ? null : c.getMediaAsset().getId(), c.getSortOrder()))
                 .toList();
-        return new StudentLessonDetailDto(toDto(lesson, null), lesson.getMeetingUrl(), contents);
+        return new StudentLessonDetailDto(toDto(lesson, null, progress), lesson.getMeetingUrl(), contents);
+    }
+
+    /**
+     * Marks an unlocked lesson as completed for the student. The same checks as opening it apply, so a
+     * locked, cancelled, or foreign lesson cannot be completed. Completing twice is harmless.
+     */
+    @Transactional
+    public LessonProgressDto completeLesson(User student, UUID lessonId) {
+        OpenedLesson opened = requireUnlockedLesson(student, lessonId);
+        return progressService.complete(opened.enrollment(), lessonId);
+    }
+
+    private record OpenedLesson(Lesson lesson, Enrollment enrollment) {
+    }
+
+    /** Ownership, visibility, and availability checks shared by opening and completing a lesson. */
+    private OpenedLesson requireUnlockedLesson(User student, UUID lessonId) {
+        UUID courseId = lessonRepository.findCourseIdById(lessonId)
+                .orElseThrow(() -> new NoSuchElementException("No lesson found with id '" + lessonId + "'"));
+        Enrollment enrollment = requireActiveEnrollment(student, courseId);
+
+        List<Lesson> visible = visibleLessons(courseId);
+        Lesson lesson = visible.stream().filter(l -> l.getId().equals(lessonId)).findFirst()
+                // A draft is indistinguishable from a lesson that does not exist.
+                .orElseThrow(() -> new NoSuchElementException("No lesson found with id '" + lessonId + "'"));
+
+        Set<UUID> completed = completedIds(progressService.progressByLesson(enrollment.getId()));
+        String reason = lockReason(lesson, visible, Instant.now(), completed);
+        if (reason != null) {
+            throw new LessonLockedException(reason);
+        }
+        return new OpenedLesson(lesson, enrollment);
     }
 
     /**
@@ -92,24 +129,37 @@ public class StudentLessonService {
         Instant now = Instant.now();
         for (Lesson lesson : lessonContentRepository.findLessonsUsingAsset(assetId)) {
             UUID courseId = lesson.getCourse().getId();
-            if (!enrollmentRepository.existsByCourseIdAndStudentIdAndStatus(courseId, student.getId(),
-                    EnrollmentStatus.ACTIVE)) {
+            Optional<Enrollment> enrollment = enrollmentRepository.findByCourseIdAndStudentIdAndStatus(courseId,
+                    student.getId(), EnrollmentStatus.ACTIVE);
+            if (enrollment.isEmpty()) {
                 continue;
             }
             List<Lesson> visible = visibleLessons(courseId);
+            Set<UUID> completed = completedIds(progressService.progressByLesson(enrollment.get().getId()));
             boolean isVisible = visible.stream().anyMatch(l -> l.getId().equals(lesson.getId()));
-            if (isVisible && lockReason(lesson, visible, now) == null) {
+            if (isVisible && lockReason(lesson, visible, now, completed) == null) {
                 return true;
             }
         }
         return false;
     }
 
-    private void requireActiveEnrollment(User student, UUID courseId) {
-        if (!enrollmentRepository.existsByCourseIdAndStudentIdAndStatus(courseId, student.getId(),
-                EnrollmentStatus.ACTIVE)) {
-            throw new AccessDeniedException("You do not have an active enrollment in this course.");
-        }
+    private Enrollment requireActiveEnrollment(User student, UUID courseId) {
+        return enrollmentRepository.findByCourseIdAndStudentIdAndStatus(courseId, student.getId(),
+                        EnrollmentStatus.ACTIVE)
+                .orElseThrow(() -> new AccessDeniedException("You do not have an active enrollment in this course."));
+    }
+
+    private static Set<UUID> completedIds(Map<UUID, LessonProgressDto> progress) {
+        return progress.values().stream()
+                .filter(p -> LessonProgressStatus.COMPLETED.equals(p.status()))
+                .map(LessonProgressDto::lessonId)
+                .collect(Collectors.toSet());
+    }
+
+    private static String progressStatus(Map<UUID, LessonProgressDto> progress, UUID lessonId) {
+        LessonProgressDto entry = progress.get(lessonId);
+        return entry == null ? LessonProgressStatus.NOT_STARTED : entry.status();
     }
 
     /** Published, completed, and cancelled lessons in sequence order; drafts are excluded. */
@@ -119,7 +169,7 @@ public class StudentLessonService {
                 .toList();
     }
 
-    private String lockReason(Lesson lesson, List<Lesson> visible, Instant now) {
+    private String lockReason(Lesson lesson, List<Lesson> visible, Instant now, Set<UUID> completed) {
         if (LessonStatus.CANCELLED.equals(lesson.getStatus())) {
             return REASON_CANCELLED;
         }
@@ -132,21 +182,21 @@ public class StudentLessonService {
                 yield now.isBefore(lesson.getStartsAt()) ? REASON_NOT_STARTED : null;
             }
             // "sequential" and, defensively, anything unknown (the DB constrains the values).
-            default -> previousLessonSatisfied(lesson, visible) ? null : REASON_PREVIOUS_INCOMPLETE;
+            default -> previousLessonSatisfied(lesson, visible, completed) ? null : REASON_PREVIOUS_INCOMPLETE;
         };
     }
 
-    private boolean previousLessonSatisfied(Lesson lesson, List<Lesson> visible) {
+    private boolean previousLessonSatisfied(Lesson lesson, List<Lesson> visible, Set<UUID> completed) {
         Optional<Lesson> previous = visible.stream()
                 .filter(l -> !LessonStatus.CANCELLED.equals(l.getStatus()))
                 .filter(l -> l.getSequenceNumber() < lesson.getSequenceNumber())
                 .reduce((first, second) -> second); // list is ordered by sequence number
-        return previous.isEmpty() || LessonStatus.COMPLETED.equals(previous.get().getStatus());
+        return previous.isEmpty() || completed.contains(previous.get().getId());
     }
 
-    private StudentLessonDto toDto(Lesson lesson, String lockReason) {
+    private StudentLessonDto toDto(Lesson lesson, String lockReason, String progressStatus) {
         return new StudentLessonDto(lesson.getId(), lesson.getCourse().getId(), lesson.getTitle(),
                 lesson.getDescription(), lesson.getSequenceNumber(), lesson.getStartsAt(), lesson.getEndsAt(),
-                lesson.getStatus(), lesson.getAvailabilityMode(), lockReason != null, lockReason);
+                lesson.getStatus(), lesson.getAvailabilityMode(), lockReason != null, lockReason, progressStatus);
     }
 }
