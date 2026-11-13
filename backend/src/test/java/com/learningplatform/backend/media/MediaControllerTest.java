@@ -204,7 +204,11 @@ class MediaControllerTest {
         UUID otherAssetId = uploadPdf(admin, "admin");
         String valid = signedUrl(admin, assetId);
 
-        mockMvc.perform(get(valid.replaceAll("signature=.", "signature=0"))).andExpect(status().isForbidden());
+        // Always change the first signature character (it is hex, so it is "0" one time in sixteen).
+        int signatureStart = valid.indexOf("signature=") + "signature=".length();
+        char flipped = valid.charAt(signatureStart) == '0' ? '1' : '0';
+        String tampered = valid.substring(0, signatureStart) + flipped + valid.substring(signatureStart + 1);
+        mockMvc.perform(get(tampered)).andExpect(status().isForbidden());
         mockMvc.perform(get("/api/v1/media/" + assetId + "/content?expires=" + Instant.now().plusSeconds(300)
                 .getEpochSecond() + "&signature=deadbeef")).andExpect(status().isForbidden());
 
