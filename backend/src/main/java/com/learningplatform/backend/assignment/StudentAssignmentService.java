@@ -4,8 +4,10 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
@@ -137,10 +139,54 @@ public class StudentAssignmentService {
         Instant now = Instant.now();
         attempt.setStatus(AttemptStatus.SUBMITTED);
         attempt.setSubmittedAt(now);
+        autoGrade(attempt, now);
         attempt.setDurationSeconds((int) Math.min(Integer.MAX_VALUE,
                 Math.max(0, Duration.between(attempt.getStartedAt(), now).toSeconds())));
         attempt.setUpdatedAt(now);
         return toDto(attemptRepository.save(attempt));
+    }
+
+    /**
+     * Scores every auto-graded question. Unanswered ones count as 0. Answers to questions that need a
+     * teacher stay ungraded; if there are none the attempt is final (graded), otherwise it stays submitted.
+     */
+    private void autoGrade(AssignmentAttempt attempt, Instant now) {
+        List<Question> questions = questionRepository.findByAssignmentId(attempt.getAssignment().getId());
+        Map<UUID, Answer> answers = new HashMap<>();
+        for (Answer answer : answerRepository.findByAttemptId(attempt.getId())) {
+            answers.put(answer.getQuestion().getId(), answer);
+        }
+        BigDecimal total = BigDecimal.ZERO.setScale(2);
+        boolean waitingForTeacher = false;
+        for (Question question : questions) {
+            Answer answer = answers.get(question.getId());
+            if (!question.isAutoGraded()) {
+                waitingForTeacher |= answer != null;
+                continue;
+            }
+            AnswerScorer.Result result;
+            if (answer == null) {
+                result = AnswerScorer.unanswered();
+            } else if (QuestionType.SHORT_TEXT.equals(question.getQuestionType())) {
+                result = AnswerScorer.scoreShortText(question, answer.getTextResponse());
+            } else {
+                Set<UUID> selected = new HashSet<>();
+                answer.getSelectedOptions().forEach(o -> selected.add(o.getId()));
+                result = AnswerScorer.scoreChoice(question, selected);
+            }
+            if (answer != null) {
+                answer.setCorrect(result.correct());
+                answer.setScore(result.score());
+                answer.setUpdatedAt(now);
+                answerRepository.save(answer);
+            }
+            total = total.add(result.score());
+        }
+        attempt.setScore(total);
+        if (!waitingForTeacher) {
+            attempt.setStatus(AttemptStatus.GRADED);
+            attempt.setGradedAt(now);
+        }
     }
 
     private record PreparedAnswer(Question question, Set<QuestionOption> options, String text) {
@@ -254,17 +300,35 @@ public class StudentAssignmentService {
         return new StudentAssignmentDto(assignment.getId(), assignment.getLesson().getId(), assignment.getTitle(),
                 assignment.getInstructions(), assignment.getDueAt(), assignment.getMaxAttempts(),
                 attemptRepository.countByAssignmentAndEnrollment(assignment.getId(), enrollment.getId()),
-                assignment.isRequiredToUnlock(), maxScore, studentQuestions);
+                assignment.isRequiredToUnlock(), maxScore, resultScore(assignment, enrollment), studentQuestions);
     }
 
     private AttemptDto toDto(AssignmentAttempt attempt) {
+        // Results are shown only once the whole attempt is graded.
+        boolean graded = AttemptStatus.GRADED.equals(attempt.getStatus());
         List<AttemptDto.AnswerDto> answers = answerRepository.findByAttemptId(attempt.getId()).stream()
                 .map(a -> new AttemptDto.AnswerDto(a.getQuestion().getId(),
                         a.getSelectedOptions().stream().map(QuestionOption::getId).sorted().toList(),
-                        a.getTextResponse()))
+                        a.getTextResponse(), graded ? a.getCorrect() : null, graded ? a.getScore() : null))
                 .toList();
+        BigDecimal maxScore = graded ? questionRepository.findByAssignmentId(attempt.getAssignment().getId())
+                .stream().map(Question::getPoints).reduce(BigDecimal.ZERO, BigDecimal::add) : null;
         return new AttemptDto(attempt.getId(), attempt.getAssignment().getId(), attempt.getAttemptNumber(),
                 attempt.getStatus(), attempt.getStartedAt(), attempt.getSubmittedAt(), attempt.getDurationSeconds(),
-                answers);
+                graded ? attempt.getScore() : null, maxScore, answers);
+    }
+
+    /** The student's score by the assignment's policy: best graded attempt, or the latest graded one. */
+    private BigDecimal resultScore(Assignment assignment, Enrollment enrollment) {
+        List<AssignmentAttempt> graded = attemptRepository
+                .findByAssignmentAndEnrollment(assignment.getId(), enrollment.getId()).stream()
+                .filter(a -> AttemptStatus.GRADED.equals(a.getStatus())).toList();
+        if (graded.isEmpty()) {
+            return null;
+        }
+        if ("latest".equals(assignment.getAttemptScoring())) {
+            return graded.get(graded.size() - 1).getScore(); // ordered by attempt number
+        }
+        return graded.stream().map(AssignmentAttempt::getScore).max(BigDecimal::compareTo).orElse(null);
     }
 }

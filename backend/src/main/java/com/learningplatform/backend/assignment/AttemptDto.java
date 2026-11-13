@@ -1,10 +1,15 @@
 package com.learningplatform.backend.assignment;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/** A student's attempt with the answers saved so far. Scores and correctness come with grading. */
+/**
+ * A student's attempt with the answers saved so far. {@code score}, {@code maxScore}, and the per-answer
+ * {@code correct} and {@code score} are filled in only once the attempt is fully graded; before that they
+ * are null. Answer keys are never included.
+ */
 public record AttemptDto(
         UUID id,
         UUID assignmentId,
@@ -13,8 +18,11 @@ public record AttemptDto(
         Instant startedAt,
         Instant submittedAt,
         Integer durationSeconds,
+        BigDecimal score,
+        BigDecimal maxScore,
         List<AnswerDto> answers) {
 
-    public record AnswerDto(UUID questionId, List<UUID> selectedOptionIds, String textResponse) {
+    public record AnswerDto(UUID questionId, List<UUID> selectedOptionIds, String textResponse, Boolean correct,
+            BigDecimal score) {
     }
 }
