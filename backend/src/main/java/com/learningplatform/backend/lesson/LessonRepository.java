@@ -32,6 +32,12 @@ public interface LessonRepository extends JpaRepository<Lesson, UUID> {
     List<Lesson> findScheduledBetweenForTeacher(@Param("from") java.time.Instant from,
             @Param("to") java.time.Instant to, @Param("teacherId") UUID teacherId);
 
+    /** Published lessons starting in (from, to]: the candidates for a reminder. Cancelled lessons are excluded. */
+    @Query("SELECT l FROM Lesson l JOIN FETCH l.course WHERE l.status = 'published' "
+            + "AND l.startsAt > :from AND l.startsAt <= :to ORDER BY l.startsAt, l.sequenceNumber")
+    List<Lesson> findPublishedStartingBetween(@Param("from") java.time.Instant from,
+            @Param("to") java.time.Instant to);
+
     /** A cancelled lesson may have only one live (non-cancelled) makeup at a time. */
     boolean existsByReplacesLessonIdAndStatusNot(UUID replacesLessonId, String status);
 

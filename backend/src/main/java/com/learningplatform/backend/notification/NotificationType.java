@@ -7,6 +7,8 @@ public final class NotificationType {
     public static final String LESSON_CANCELLED = "lesson_cancelled";
     public static final String LESSON_MAKEUP_SCHEDULED = "lesson_makeup_scheduled";
 
+    public static final String LESSON_REMINDER = "lesson_reminder";
+
     private NotificationType() {
     }
 }
