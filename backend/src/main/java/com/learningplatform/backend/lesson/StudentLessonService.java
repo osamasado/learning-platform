@@ -144,7 +144,16 @@ public class StudentLessonService {
         return false;
     }
 
-    private Enrollment requireActiveEnrollment(User student, UUID courseId) {
+    /**
+     * Verifies the student may currently use the lesson (active enrollment, not a draft, unlocked) and
+     * returns that enrollment. Used by assignment endpoints so a locked lesson cannot be bypassed.
+     */
+    @Transactional(readOnly = true)
+    public Enrollment requireUnlockedLessonEnrollment(User student, UUID lessonId) {
+        return requireUnlockedLesson(student, lessonId).enrollment();
+    }
+
+    public Enrollment requireActiveEnrollment(User student, UUID courseId) {
         return enrollmentRepository.findByCourseIdAndStudentIdAndStatus(courseId, student.getId(),
                         EnrollmentStatus.ACTIVE)
                 .orElseThrow(() -> new AccessDeniedException("You do not have an active enrollment in this course."));
