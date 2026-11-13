@@ -21,8 +21,9 @@ import lombok.RequiredArgsConstructor;
  * Assignment and question authoring shared by the admin and teacher APIs. Authorization (role and
  * teacher-course assignment) is enforced by the callers; this service enforces the data rules.
  *
- * <p>TODO(attempts slice): once students can start attempts, structural edits (questions, options,
- * points) to an assignment that already has attempts must be rejected.
+ * <p>Once a student has started an attempt, the structure is frozen: questions, options, and points
+ * cannot change, the assignment cannot be unpublished or deleted. Title, instructions, due date, attempt
+ * limit, and the unlock flag can still be edited.
  */
 @Service
 @RequiredArgsConstructor
@@ -33,6 +34,7 @@ public class AssignmentService {
     private final AssignmentRepository assignmentRepository;
     private final QuestionRepository questionRepository;
     private final LessonRepository lessonRepository;
+    private final AssignmentAttemptRepository attemptRepository;
 
     @Transactional(readOnly = true)
     public List<AssignmentDto> listAssignments(UUID lessonId) {
@@ -90,6 +92,10 @@ public class AssignmentService {
                     && questionRepository.countByAssignmentId(assignmentId) == 0) {
                 throw new InvalidRequestException("Add at least one question before publishing the assignment.");
             }
+            if (AssignmentStatus.DRAFT.equals(request.status())
+                    && !AssignmentStatus.DRAFT.equals(assignment.getStatus())) {
+                requireNoAttempts(assignmentId, "unpublished");
+            }
             assignment.setStatus(request.status());
         }
         assignment.setUpdatedAt(Instant.now());
@@ -100,6 +106,7 @@ public class AssignmentService {
     @Transactional
     public void deleteAssignment(UUID assignmentId) {
         Assignment assignment = requireAssignment(assignmentId);
+        requireNoAttempts(assignmentId, "deleted");
         if (!AssignmentStatus.DRAFT.equals(assignment.getStatus())) {
             throw new InvalidRequestException("Only draft assignments can be deleted; unpublish it first.");
         }
@@ -109,6 +116,7 @@ public class AssignmentService {
     @Transactional
     public QuestionDto addQuestion(UUID assignmentId, CreateQuestionRequest request) {
         Assignment assignment = requireEditableAssignment(assignmentId);
+        requireNoAttempts(assignmentId, "changed");
         Instant now = Instant.now();
         Question question = new Question();
         question.setAssignment(assignment);
@@ -125,6 +133,7 @@ public class AssignmentService {
     @Transactional
     public QuestionDto updateQuestion(UUID assignmentId, UUID questionId, UpdateQuestionRequest request) {
         requireEditableAssignment(assignmentId);
+        requireNoAttempts(assignmentId, "changed");
         Question question = requireQuestion(assignmentId, questionId);
 
         if (request.prompt() != null) {
@@ -147,6 +156,7 @@ public class AssignmentService {
     @Transactional
     public void deleteQuestion(UUID assignmentId, UUID questionId) {
         Assignment assignment = requireEditableAssignment(assignmentId);
+        requireNoAttempts(assignmentId, "changed");
         Question question = requireQuestion(assignmentId, questionId);
         if (AssignmentStatus.PUBLISHED.equals(assignment.getStatus())
                 && questionRepository.countByAssignmentId(assignmentId) <= 1) {
@@ -230,6 +240,13 @@ public class AssignmentService {
     private int nextSortOrder(UUID assignmentId) {
         return questionRepository.findByAssignmentId(assignmentId).stream()
                 .mapToInt(Question::getSortOrder).max().orElse(-1) + 1;
+    }
+
+    private void requireNoAttempts(UUID assignmentId, String action) {
+        if (attemptRepository.existsByAssignmentId(assignmentId)) {
+            throw new InvalidRequestException(
+                    "Students have already started this assignment, so it can no longer be " + action + ".");
+        }
     }
 
     private Lesson requireLesson(UUID lessonId) {
