@@ -26,4 +26,7 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, UUID> {
 
     /** Used by student endpoints to verify an active enrollment (CLAUDE.md section 6). */
     boolean existsByCourseIdAndStudentIdAndStatus(UUID courseId, UUID studentId, String status);
+
+    /** The student's active enrollment in a course, which owns their lesson progress. */
+    Optional<Enrollment> findByCourseIdAndStudentIdAndStatus(UUID courseId, UUID studentId, String status);
 }

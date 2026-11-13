@@ -6,7 +6,8 @@ import java.util.UUID;
 /**
  * A lesson as a student sees it in a course listing. {@code lockReason} is one of
  * {@code cancelled}, {@code not_started}, {@code no_start_time}, {@code previous_lesson_incomplete}
- * and is null when the lesson is unlocked. Meeting links and content are never part of the listing.
+ * and is null when the lesson is unlocked. {@code progressStatus} is the student's own progress:
+ * {@code not_started}, {@code in_progress}, or {@code completed}. Meeting links and content are never part of the listing.
  */
 public record StudentLessonDto(
         UUID id,
@@ -19,5 +20,6 @@ public record StudentLessonDto(
         String status,
         String availabilityMode,
         boolean locked,
-        String lockReason) {
+        String lockReason,
+        String progressStatus) {
 }
