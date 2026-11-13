@@ -1,5 +1,6 @@
 package com.learningplatform.backend.assignment;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -52,6 +53,12 @@ public class AssignmentAttempt {
 
     @Column(name = "duration_seconds")
     private Integer durationSeconds;
+
+    /** Total of the graded answers so far; final only when the status is graded. */
+    private BigDecimal score;
+
+    @Column(name = "graded_at")
+    private Instant gradedAt;
 
     @Version
     private long version;

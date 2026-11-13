@@ -91,6 +91,9 @@ class StudentAssignmentControllerTest {
     private AssignmentAttemptRepository attemptRepository;
 
     @Autowired
+    private AnswerRepository answerRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     private MockHttpSession login(String email, String role) throws Exception {
@@ -289,7 +292,7 @@ class StudentAssignmentControllerTest {
                 .andExpect(jsonPath("$.answers[2].textResponse").value("Hallo"));
 
         String submitted = send(student, post(url + "/submit"), null, 200);
-        assertThat((String) JsonPath.read(submitted, "$.status")).isEqualTo("submitted");
+        assertThat((String) JsonPath.read(submitted, "$.status")).isEqualTo("graded");
         assertThat((Object) JsonPath.read(submitted, "$.submittedAt")).isNotNull();
         assertThat((Integer) JsonPath.read(submitted, "$.durationSeconds")).isGreaterThanOrEqualTo(0);
 
@@ -301,6 +304,160 @@ class StudentAssignmentControllerTest {
                         .value(f.option(f.single(), "Berlin").toString()));
         mockMvc.perform(get("/api/v1/student/assignments/" + f.assignment().getId()).session(student))
                 .andExpect(jsonPath("$.attemptsUsed").value(1));
+    }
+
+    private String submitWith(MockHttpSession student, Fixture f, String... answerEntries) throws Exception {
+        String attemptId = attemptId(startAttempt(student, f.assignment(), 201));
+        String url = "/api/v1/student/attempts/" + attemptId;
+        if (answerEntries.length > 0) {
+            send(student, put(url + "/answers"), answersJson(answerEntries), 200);
+        }
+        send(student, post(url + "/submit"), null, 200);
+        return url;
+    }
+
+    private String[] perfectAnswers(Fixture f) {
+        return new String[] {
+                choice(f.single(), f.option(f.single(), "Berlin")),
+                choice(f.multiple(), f.option(f.multiple(), "Hallo"), f.option(f.multiple(), "Guten Tag")),
+                choice(f.trueFalse(), f.option(f.trueFalse(), "True")),
+                text(f.shortText(), "Hallo")};
+    }
+
+    @Test
+    void submittingAutoGradesEveryQuestionTypeWithPartialCreditAndStoresTheResult() throws Exception {
+        MockHttpSession student = login("grade-mixed@example.com", Role.STUDENT);
+        Course course = persistCourse("grade-mixed");
+        enroll("grade-mixed@example.com", course, EnrollmentStatus.ACTIVE);
+        Fixture f = persistAssignment(persistLesson(course, 1, LessonStatus.PUBLISHED, "always"),
+                AssignmentStatus.PUBLISHED, 1, null);
+
+        // right, 2 of 2 correct plus 1 wrong (half credit), wrong, right with odd spacing and case
+        String url = submitWith(student, f,
+                choice(f.single(), f.option(f.single(), "Berlin")),
+                choice(f.multiple(), f.option(f.multiple(), "Hallo"), f.option(f.multiple(), "Guten Tag"),
+                        f.option(f.multiple(), "Tschuess")),
+                choice(f.trueFalse(), f.option(f.trueFalse(), "False")),
+                text(f.shortText(), "  hAlLo "));
+
+        mockMvc.perform(get(url).session(student))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("graded"))
+                .andExpect(jsonPath("$.score").value(5.0))
+                .andExpect(jsonPath("$.maxScore").value(8.0))
+                .andExpect(jsonPath("$.answers[0].correct").value(true))
+                .andExpect(jsonPath("$.answers[0].score").value(2.0))
+                .andExpect(jsonPath("$.answers[1].correct").value(false))
+                .andExpect(jsonPath("$.answers[1].score").value(1.0))
+                .andExpect(jsonPath("$.answers[2].correct").value(false))
+                .andExpect(jsonPath("$.answers[2].score").value(0.0))
+                .andExpect(jsonPath("$.answers[3].correct").value(true))
+                .andExpect(jsonPath("$.answers[3].score").value(2.0));
+        AssignmentAttempt stored = attemptRepository.findAll().get(0);
+        assertThat(stored.getScore()).isEqualByComparingTo("5");
+        assertThat(stored.getGradedAt()).isNotNull();
+    }
+
+    @Test
+    void unansweredQuestionsScoreZeroAndAPerfectAttemptScoresEverything() throws Exception {
+        MockHttpSession student = login("grade-edges@example.com", Role.STUDENT);
+        Course course = persistCourse("grade-edges");
+        enroll("grade-edges@example.com", course, EnrollmentStatus.ACTIVE);
+        Fixture f = persistAssignment(persistLesson(course, 1, LessonStatus.PUBLISHED, "always"),
+                AssignmentStatus.PUBLISHED, 2, null);
+
+        String empty = submitWith(student, f);
+        mockMvc.perform(get(empty).session(student))
+                .andExpect(jsonPath("$.status").value("graded"))
+                .andExpect(jsonPath("$.score").value(0.0))
+                .andExpect(jsonPath("$.maxScore").value(8.0))
+                .andExpect(jsonPath("$.answers", hasSize(0)));
+
+        String perfect = submitWith(student, f, perfectAnswers(f));
+        mockMvc.perform(get(perfect).session(student))
+                .andExpect(jsonPath("$.score").value(8.0))
+                .andExpect(jsonPath("$.answers[2].correct").value(true));
+    }
+
+    @Test
+    void resultsAndCorrectnessStayHiddenWhileTheAttemptIsOpen() throws Exception {
+        MockHttpSession student = login("grade-hidden@example.com", Role.STUDENT);
+        Course course = persistCourse("grade-hidden");
+        enroll("grade-hidden@example.com", course, EnrollmentStatus.ACTIVE);
+        Fixture f = persistAssignment(persistLesson(course, 1, LessonStatus.PUBLISHED, "always"),
+                AssignmentStatus.PUBLISHED, 1, null);
+        String attemptId = attemptId(startAttempt(student, f.assignment(), 201));
+        String url = "/api/v1/student/attempts/" + attemptId;
+        send(student, put(url + "/answers"), answersJson(perfectAnswers(f)), 200);
+
+        mockMvc.perform(get(url).session(student))
+                .andExpect(jsonPath("$.status").value("in_progress"))
+                .andExpect(jsonPath("$.score").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.maxScore").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.answers[0].correct").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.answers[0].score").value(org.hamcrest.Matchers.nullValue()));
+        // Nothing is graded before submission, and the answer key is never part of any response.
+        assertThat(attemptRepository.findAll().get(0).getScore()).isNull();
+        mockMvc.perform(get("/api/v1/student/assignments/" + f.assignment().getId()).session(student))
+                .andExpect(jsonPath("$.score").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.questions[3].acceptedAnswers").doesNotExist())
+                .andExpect(jsonPath("$.questions[0].options[0].correct").doesNotExist());
+    }
+
+    @Test
+    void aQuestionThatNeedsATeacherKeepsTheAttemptSubmittedAndHidesTheResult() throws Exception {
+        MockHttpSession student = login("grade-manual@example.com", Role.STUDENT);
+        Course course = persistCourse("grade-manual");
+        enroll("grade-manual@example.com", course, EnrollmentStatus.ACTIVE);
+        Fixture f = persistAssignment(persistLesson(course, 1, LessonStatus.PUBLISHED, "always"),
+                AssignmentStatus.PUBLISHED, 3, null);
+        Question essay = persistQuestion(f.assignment(), QuestionType.SHORT_TEXT, "Describe your day", 4,
+                new String[0]);
+        essay.setAutoGraded(false);
+        questionRepository.saveAndFlush(essay);
+
+        // Answered: the teacher has to grade it, so the attempt is not final and shows no result.
+        String waiting = submitWith(student, f, choice(f.single(), f.option(f.single(), "Berlin")),
+                text(essay, "I went to school."));
+        mockMvc.perform(get(waiting).session(student))
+                .andExpect(jsonPath("$.status").value("submitted"))
+                .andExpect(jsonPath("$.score").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.answers[0].correct").value(org.hamcrest.Matchers.nullValue()));
+        AssignmentAttempt stored = attemptRepository.findAll().get(0);
+        assertThat(stored.getScore()).isEqualByComparingTo("2"); // the auto-graded part so far
+        assertThat(stored.getGradedAt()).isNull();
+        Answer essayAnswer = answerRepository.findByAttemptId(stored.getId()).stream()
+                .filter(a -> a.getQuestion().getId().equals(essay.getId())).findFirst().orElseThrow();
+        assertThat(essayAnswer.getCorrect()).isNull();
+        assertThat(essayAnswer.getScore()).isNull();
+
+        // Leaving the manual question unanswered means there is nothing for a teacher to grade.
+        String done = submitWith(student, f, choice(f.single(), f.option(f.single(), "Berlin")));
+        mockMvc.perform(get(done).session(student))
+                .andExpect(jsonPath("$.status").value("graded"))
+                .andExpect(jsonPath("$.score").value(2.0));
+    }
+
+    @Test
+    void theAssignmentScoreFollowsTheScoringPolicyOverGradedAttempts() throws Exception {
+        MockHttpSession student = login("grade-policy@example.com", Role.STUDENT);
+        Course course = persistCourse("grade-policy");
+        enroll("grade-policy@example.com", course, EnrollmentStatus.ACTIVE);
+        Fixture f = persistAssignment(persistLesson(course, 1, LessonStatus.PUBLISHED, "always"),
+                AssignmentStatus.PUBLISHED, 3, null);
+        String assignmentUrl = "/api/v1/student/assignments/" + f.assignment().getId();
+
+        submitWith(student, f, perfectAnswers(f)); // 8
+        submitWith(student, f); // 0
+
+        mockMvc.perform(get(assignmentUrl).session(student))
+                .andExpect(jsonPath("$.attemptsUsed").value(2))
+                .andExpect(jsonPath("$.score").value(8.0)); // highest
+
+        f.assignment().setAttemptScoring("latest");
+        assignmentRepository.saveAndFlush(f.assignment());
+        mockMvc.perform(get(assignmentUrl).session(student))
+                .andExpect(jsonPath("$.score").value(0.0)); // latest
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.learningplatform.backend.assignment;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
@@ -41,6 +42,12 @@ public class Answer {
 
     @Column(name = "text_response")
     private String textResponse;
+
+    /** Null until the answer is graded. */
+    @Column(name = "is_correct")
+    private Boolean correct;
+
+    private BigDecimal score;
 
     @ManyToMany
     @JoinTable(name = "answer_selected_options",
