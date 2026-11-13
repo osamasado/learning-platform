@@ -1,0 +1,270 @@
+package com.learningplatform.backend.assignment;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Set;
+import java.util.UUID;
+
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.learningplatform.backend.common.InvalidRequestException;
+import com.learningplatform.backend.enrollment.Enrollment;
+import com.learningplatform.backend.lesson.StudentLessonService;
+import com.learningplatform.backend.security.User;
+
+import lombok.RequiredArgsConstructor;
+
+/**
+ * Student side of assignments (CLAUDE.md section 6: verify ownership and active enrollment; section 9:
+ * locked lessons cannot be reached through direct API calls).
+ *
+ * <p>Rules: an assignment is visible only when it is published and its lesson is unlocked for the
+ * student. Starting an attempt needs a future due date (or none) and a free attempt under
+ * {@code maxAttempts}; starting while one is open returns the open one. Saving and submitting need the
+ * attempt to be open, owned by the student's current active enrollment, the lesson to be unlocked, and
+ * the due date not to have passed. Student responses never contain answer keys.
+ */
+@Service
+@RequiredArgsConstructor
+public class StudentAssignmentService {
+
+    private final AssignmentRepository assignmentRepository;
+    private final QuestionRepository questionRepository;
+    private final AssignmentAttemptRepository attemptRepository;
+    private final AnswerRepository answerRepository;
+    private final StudentLessonService studentLessonService;
+
+    /** Result of {@link #startAttempt}: {@code created} is false when an open attempt was returned. */
+    public record StartResult(boolean created, AttemptDto attempt) {
+    }
+
+    @Transactional(readOnly = true)
+    public List<StudentAssignmentDto> listAssignments(User student, UUID lessonId) {
+        Enrollment enrollment = studentLessonService.requireUnlockedLessonEnrollment(student, lessonId);
+        return assignmentRepository.findByLessonId(lessonId).stream()
+                .filter(a -> AssignmentStatus.PUBLISHED.equals(a.getStatus()))
+                .map(a -> toDto(a, enrollment))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public StudentAssignmentDto getAssignment(User student, UUID assignmentId) {
+        Assignment assignment = requirePublishedAssignment(assignmentId);
+        Enrollment enrollment = studentLessonService.requireUnlockedLessonEnrollment(student,
+                assignment.getLesson().getId());
+        return toDto(assignment, enrollment);
+    }
+
+    @Transactional
+    public StartResult startAttempt(User student, UUID assignmentId) {
+        Assignment assignment = requirePublishedAssignment(assignmentId);
+        Enrollment enrollment = studentLessonService.requireUnlockedLessonEnrollment(student,
+                assignment.getLesson().getId());
+
+        var open = attemptRepository.findOpenAttempt(assignmentId, enrollment.getId());
+        if (open.isPresent()) {
+            return new StartResult(false, toDto(open.get()));
+        }
+        Instant now = Instant.now();
+        requireNotPastDue(assignment, now);
+        long used = attemptRepository.countByAssignmentAndEnrollment(assignmentId, enrollment.getId());
+        if (used >= assignment.getMaxAttempts()) {
+            throw new InvalidRequestException("You have used all " + assignment.getMaxAttempts()
+                    + " attempt(s) for this assignment.");
+        }
+
+        AssignmentAttempt attempt = new AssignmentAttempt();
+        attempt.setAssignment(assignment);
+        attempt.setEnrollment(enrollment);
+        attempt.setAttemptNumber(attemptRepository.maxAttemptNumber(assignmentId, enrollment.getId()) + 1);
+        attempt.setStatus(AttemptStatus.IN_PROGRESS);
+        attempt.setStartedAt(now);
+        attempt.setCreatedAt(now);
+        attempt.setUpdatedAt(now);
+        try {
+            attempt = attemptRepository.saveAndFlush(attempt);
+        } catch (DataIntegrityViolationException e) {
+            // Two simultaneous starts: the unique indexes allow only one.
+            throw new InvalidRequestException("An attempt for this assignment was just started; reload and continue it.");
+        }
+        return new StartResult(true, toDto(attempt));
+    }
+
+    @Transactional(readOnly = true)
+    public AttemptDto getAttempt(User student, UUID attemptId) {
+        AssignmentAttempt attempt = requireAttempt(attemptId);
+        requireOwner(student, attempt);
+        return toDto(attempt);
+    }
+
+    @Transactional
+    public AttemptDto saveAnswers(User student, UUID attemptId, SaveAnswersRequest request) {
+        AssignmentAttempt attempt = requireWritableAttempt(student, attemptId);
+        UUID assignmentId = attempt.getAssignment().getId();
+        Instant now = Instant.now();
+
+        // Validate every entry first and write only when all are valid, so a bad entry saves nothing.
+        Set<UUID> seen = new HashSet<>();
+        List<PreparedAnswer> prepared = new ArrayList<>();
+        for (SaveAnswersRequest.AnswerInput input : request.answers()) {
+            if (!seen.add(input.questionId())) {
+                throw new InvalidRequestException("Question " + input.questionId() + " appears more than once.");
+            }
+            Question question = questionRepository.findByIdAndAssignmentId(input.questionId(), assignmentId)
+                    .orElseThrow(() -> new InvalidRequestException(
+                            "Question " + input.questionId() + " does not belong to this assignment."));
+            prepared.add(prepare(question, input));
+        }
+        for (PreparedAnswer answer : prepared) {
+            write(attempt, answer, now);
+        }
+        attempt.setUpdatedAt(now);
+        attemptRepository.save(attempt);
+        return toDto(attempt);
+    }
+
+    @Transactional
+    public AttemptDto submit(User student, UUID attemptId) {
+        AssignmentAttempt attempt = requireWritableAttempt(student, attemptId);
+        Instant now = Instant.now();
+        attempt.setStatus(AttemptStatus.SUBMITTED);
+        attempt.setSubmittedAt(now);
+        attempt.setDurationSeconds((int) Math.min(Integer.MAX_VALUE,
+                Math.max(0, Duration.between(attempt.getStartedAt(), now).toSeconds())));
+        attempt.setUpdatedAt(now);
+        return toDto(attemptRepository.save(attempt));
+    }
+
+    private record PreparedAnswer(Question question, Set<QuestionOption> options, String text) {
+    }
+
+    private PreparedAnswer prepare(Question question, SaveAnswersRequest.AnswerInput input) {
+        List<UUID> selected = input.selectedOptionIds() == null ? List.of() : input.selectedOptionIds();
+        String text = input.textResponse() == null ? "" : input.textResponse().strip();
+        boolean shortText = QuestionType.SHORT_TEXT.equals(question.getQuestionType());
+
+        if (shortText && !selected.isEmpty()) {
+            throw new InvalidRequestException("A short-text question is answered with text, not options.");
+        }
+        if (!shortText && !text.isEmpty()) {
+            throw new InvalidRequestException("A choice question is answered with options, not text.");
+        }
+        if (new HashSet<>(selected).size() != selected.size()) {
+            throw new InvalidRequestException("An option was selected more than once.");
+        }
+        boolean singleOnly = QuestionType.SINGLE_CHOICE.equals(question.getQuestionType())
+                || QuestionType.TRUE_FALSE.equals(question.getQuestionType());
+        if (singleOnly && selected.size() > 1) {
+            throw new InvalidRequestException("Select only one option for this question.");
+        }
+        Set<QuestionOption> options = new HashSet<>();
+        for (UUID optionId : selected) {
+            options.add(question.getOptions().stream().filter(o -> o.getId().equals(optionId)).findFirst()
+                    .orElseThrow(() -> new InvalidRequestException(
+                            "Option " + optionId + " does not belong to question " + question.getId() + ".")));
+        }
+
+        return new PreparedAnswer(question, options, shortText ? text : "");
+    }
+
+    private void write(AssignmentAttempt attempt, PreparedAnswer prepared, Instant now) {
+        Question question = prepared.question();
+        var existing = answerRepository.findByAttemptIdAndQuestionId(attempt.getId(), question.getId());
+        if (prepared.options().isEmpty() && prepared.text().isEmpty()) {
+            existing.ifPresent(answerRepository::delete); // an empty answer clears the stored one
+            return;
+        }
+        Answer answer = existing.orElseGet(() -> {
+            Answer created = new Answer();
+            created.setAttempt(attempt);
+            created.setQuestion(question);
+            created.setCreatedAt(now);
+            return created;
+        });
+        answer.setSelectedOptions(prepared.options());
+        answer.setTextResponse(prepared.text().isEmpty() ? null : prepared.text());
+        answer.setUpdatedAt(now);
+        answerRepository.save(answer);
+    }
+
+    /** An open attempt of the student's current enrollment, with the lesson still unlocked and the due date ahead. */
+    private AssignmentAttempt requireWritableAttempt(User student, UUID attemptId) {
+        AssignmentAttempt attempt = requireAttempt(attemptId);
+        Assignment assignment = attempt.getAssignment();
+        Enrollment enrollment = studentLessonService.requireUnlockedLessonEnrollment(student,
+                assignment.getLesson().getId());
+        if (!enrollment.getId().equals(attempt.getEnrollment().getId())) {
+            throw new AccessDeniedException("This attempt does not belong to you.");
+        }
+        if (!AttemptStatus.IN_PROGRESS.equals(attempt.getStatus())) {
+            throw new InvalidRequestException("This attempt has already been submitted.");
+        }
+        if (!AssignmentStatus.PUBLISHED.equals(assignment.getStatus())) {
+            throw new InvalidRequestException("This assignment is no longer available.");
+        }
+        requireNotPastDue(assignment, Instant.now());
+        return attempt;
+    }
+
+    private void requireOwner(User student, AssignmentAttempt attempt) {
+        UUID courseId = attempt.getAssignment().getLesson().getCourse().getId();
+        Enrollment enrollment = studentLessonService.requireActiveEnrollment(student, courseId);
+        if (!enrollment.getId().equals(attempt.getEnrollment().getId())) {
+            throw new AccessDeniedException("This attempt does not belong to you.");
+        }
+    }
+
+    private void requireNotPastDue(Assignment assignment, Instant now) {
+        if (assignment.getDueAt() != null && !now.isBefore(assignment.getDueAt())) {
+            throw new InvalidRequestException("The due date for this assignment has passed.");
+        }
+    }
+
+    private AssignmentAttempt requireAttempt(UUID attemptId) {
+        return attemptRepository.findById(attemptId)
+                .orElseThrow(() -> new NoSuchElementException("No attempt found with id '" + attemptId + "'"));
+    }
+
+    /** A draft assignment is indistinguishable from one that does not exist. */
+    private Assignment requirePublishedAssignment(UUID assignmentId) {
+        return assignmentRepository.findById(assignmentId)
+                .filter(a -> AssignmentStatus.PUBLISHED.equals(a.getStatus()))
+                .orElseThrow(() -> new NoSuchElementException("No assignment found with id '" + assignmentId + "'"));
+    }
+
+    private StudentAssignmentDto toDto(Assignment assignment, Enrollment enrollment) {
+        List<Question> questions = questionRepository.findByAssignmentId(assignment.getId());
+        BigDecimal maxScore = questions.stream().map(Question::getPoints).reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<StudentAssignmentDto.Question> studentQuestions = questions.stream()
+                .map(q -> new StudentAssignmentDto.Question(q.getId(), q.getQuestionType(), q.getPrompt(),
+                        q.getPoints(), q.getSortOrder(),
+                        q.getOptions().stream()
+                                .map(o -> new StudentAssignmentDto.Option(o.getId(), o.getOptionText(),
+                                        o.getSortOrder()))
+                                .toList()))
+                .toList();
+        return new StudentAssignmentDto(assignment.getId(), assignment.getLesson().getId(), assignment.getTitle(),
+                assignment.getInstructions(), assignment.getDueAt(), assignment.getMaxAttempts(),
+                attemptRepository.countByAssignmentAndEnrollment(assignment.getId(), enrollment.getId()),
+                assignment.isRequiredToUnlock(), maxScore, studentQuestions);
+    }
+
+    private AttemptDto toDto(AssignmentAttempt attempt) {
+        List<AttemptDto.AnswerDto> answers = answerRepository.findByAttemptId(attempt.getId()).stream()
+                .map(a -> new AttemptDto.AnswerDto(a.getQuestion().getId(),
+                        a.getSelectedOptions().stream().map(QuestionOption::getId).sorted().toList(),
+                        a.getTextResponse()))
+                .toList();
+        return new AttemptDto(attempt.getId(), attempt.getAssignment().getId(), attempt.getAttemptNumber(),
+                attempt.getStatus(), attempt.getStartedAt(), attempt.getSubmittedAt(), attempt.getDurationSeconds(),
+                answers);
+    }
+}
