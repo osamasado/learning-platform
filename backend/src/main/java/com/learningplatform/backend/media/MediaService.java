@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.time.Instant;
 import java.util.NoSuchElementException;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -39,6 +40,15 @@ public class MediaService {
 
     @Transactional
     public MediaAssetDto upload(User uploader, MultipartFile file) {
+        return upload(uploader, file, null);
+    }
+
+    /**
+     * Same checks as the plain upload (rate limit, size, extension allow-list, content type, magic
+     * bytes), plus an optional narrower set of extensions the caller accepts, such as audio only.
+     */
+    @Transactional
+    public MediaAssetDto upload(User uploader, MultipartFile file, Set<String> allowedExtensions) {
         uploadRateLimiter.checkAllowed(uploader.getId().toString());
 
         if (file == null || file.isEmpty()) {
@@ -49,6 +59,10 @@ public class MediaService {
         }
 
         String filename = sanitizeFilename(file.getOriginalFilename());
+        if (allowedExtensions != null && !allowedExtensions.contains(MediaTypeRules.extensionOf(filename))) {
+            throw new InvalidRequestException("This question accepts only these file types: "
+                    + String.join(", ", allowedExtensions.stream().sorted().toList()) + ".");
+        }
         String contentType;
         try (InputStream in = file.getInputStream()) {
             contentType = MediaTypeRules.validate(filename, file.getContentType(),
