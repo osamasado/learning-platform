@@ -235,8 +235,10 @@ class StudentLessonControllerTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.reason").value("previous_lesson_incomplete"));
 
-        first.setStatus(LessonStatus.COMPLETED);
-        lessonRepository.saveAndFlush(first);
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .post("/api/v1/student/lessons/" + first.getId() + "/complete")
+                        .with(csrf()).session(student))
+                .andExpect(status().isOk());
 
         mockMvc.perform(get("/api/v1/student/lessons/" + second.getId()).session(student))
                 .andExpect(status().isOk());
