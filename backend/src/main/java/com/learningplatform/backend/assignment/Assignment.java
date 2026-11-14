@@ -51,6 +51,10 @@ public class Assignment {
     @Column(name = "required_to_unlock", nullable = false)
     private boolean requiredToUnlock;
 
+    /** Share of the maximum score (0-100) a student's result must reach to count as passed. */
+    @Column(name = "pass_percentage", nullable = false)
+    private int passPercentage = 50;
+
     @Column(nullable = false)
     private String status;
 

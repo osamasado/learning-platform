@@ -18,8 +18,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class TeacherCourseController {
 
-    private static final String FALLBACK_LOCALE = "en";
-
     private final CourseTeacherRepository courseTeacherRepository;
 
     @GetMapping
@@ -27,17 +25,8 @@ public class TeacherCourseController {
     public List<TeacherCourseDto> listAssignedCourses(@AuthenticationPrincipal User teacher) {
         return courseTeacherRepository.findCoursesByTeacherId(teacher.getId()).stream()
                 .map(course -> new TeacherCourseDto(course.getId(), course.getSlug(),
-                        resolveTitle(course, teacher.getLocale()), course.getStatus(), course.getLevel(),
+                        CourseTitles.resolve(course, teacher.getLocale()), course.getStatus(), course.getLevel(),
                         course.getLanguage(), course.getDurationWeeks()))
                 .toList();
-    }
-
-    private String resolveTitle(Course course, String locale) {
-        List<CourseTranslation> translations = course.getTranslations();
-        return translations.stream().filter(t -> t.getLocale().equals(locale)).findFirst()
-                .or(() -> translations.stream().filter(t -> t.getLocale().equals(FALLBACK_LOCALE)).findFirst())
-                .or(() -> translations.stream().findFirst())
-                .map(CourseTranslation::getTitle)
-                .orElse(course.getSlug());
     }
 }

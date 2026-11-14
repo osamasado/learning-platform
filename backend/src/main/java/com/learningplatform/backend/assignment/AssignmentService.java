@@ -59,6 +59,7 @@ public class AssignmentService {
         assignment.setMaxAttempts(request.maxAttempts() == null ? 1 : request.maxAttempts());
         assignment.setAttemptScoring(request.attemptScoring() == null ? "highest" : request.attemptScoring());
         assignment.setRequiredToUnlock(Boolean.TRUE.equals(request.requiredToUnlock()));
+        assignment.setPassPercentage(request.passPercentage() == null ? 50 : request.passPercentage());
         assignment.setStatus(AssignmentStatus.DRAFT);
         assignment.setCreatedAt(now);
         assignment.setUpdatedAt(now);
@@ -86,6 +87,9 @@ public class AssignmentService {
         }
         if (request.requiredToUnlock() != null) {
             assignment.setRequiredToUnlock(request.requiredToUnlock());
+        }
+        if (request.passPercentage() != null) {
+            assignment.setPassPercentage(request.passPercentage());
         }
         if (request.status() != null) {
             if (AssignmentStatus.PUBLISHED.equals(request.status())
@@ -290,7 +294,8 @@ public class AssignmentService {
         BigDecimal maxScore = questions.stream().map(Question::getPoints).reduce(BigDecimal.ZERO, BigDecimal::add);
         return new AssignmentDto(assignment.getId(), assignment.getLesson().getId(), assignment.getTitle(),
                 assignment.getInstructions(), assignment.getDueAt(), assignment.getMaxAttempts(),
-                assignment.getAttemptScoring(), assignment.isRequiredToUnlock(), assignment.getStatus(), maxScore,
+                assignment.getAttemptScoring(), assignment.isRequiredToUnlock(), assignment.getPassPercentage(),
+                assignment.getStatus(), maxScore,
                 questions.stream().map(this::toDto).toList(), assignment.getVersion(), assignment.getCreatedAt(),
                 assignment.getUpdatedAt());
     }

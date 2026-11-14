@@ -13,6 +13,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.learningplatform.backend.assignment.AssignmentResultService;
 import com.learningplatform.backend.course.CourseRepository;
 import com.learningplatform.backend.enrollment.Enrollment;
 import com.learningplatform.backend.enrollment.EnrollmentRepository;
@@ -34,9 +35,10 @@ import lombok.RequiredArgsConstructor;
  *   <li>{@code always}: open once published.</li>
  *   <li>{@code scheduled}: open once {@code startsAt} has passed; locked if it has no start time.</li>
  *   <li>{@code sequential}: the first visible lesson is open; every later one requires the student to
- *       have completed the previous visible lesson (per-student {@code lesson_progress}). Required
- *       assignments join this rule later (the {@link #previousLessonSatisfied} method is the single
- *       place to change).</li>
+ *       have completed the previous visible lesson (per-student {@code lesson_progress}) <em>and</em> to
+ *       have passed every published required-to-unlock assignment of that lesson (see
+ *       {@link AssignmentResultService}). The {@link #sequentialLockReason} method is the single place
+ *       for this rule.</li>
  * </ul>
  */
 @Service
@@ -47,12 +49,14 @@ public class StudentLessonService {
     static final String REASON_NOT_STARTED = "not_started";
     static final String REASON_NO_START_TIME = "no_start_time";
     static final String REASON_PREVIOUS_INCOMPLETE = "previous_lesson_incomplete";
+    static final String REASON_ASSIGNMENT_NOT_PASSED = "required_assignment_not_passed";
 
     private final LessonRepository lessonRepository;
     private final LessonContentRepository lessonContentRepository;
     private final CourseRepository courseRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final LessonProgressService progressService;
+    private final AssignmentResultService assignmentResultService;
 
     @Transactional(readOnly = true)
     public List<StudentLessonDto> listLessons(User student, UUID courseId) {
@@ -64,9 +68,10 @@ public class StudentLessonService {
         List<Lesson> visible = visibleLessons(courseId);
         Map<UUID, LessonProgressDto> progress = progressService.progressByLesson(enrollment.getId());
         Set<UUID> completed = completedIds(progress);
+        Set<UUID> unpassed = assignmentResultService.lessonIdsWithUnpassedRequired(courseId, enrollment.getId());
         Instant now = Instant.now();
         return visible.stream()
-                .map(lesson -> toDto(lesson, lockReason(lesson, visible, now, completed),
+                .map(lesson -> toDto(lesson, lockReason(lesson, visible, now, completed, unpassed),
                         progressStatus(progress, lesson.getId())))
                 .toList();
     }
@@ -112,7 +117,8 @@ public class StudentLessonService {
                 .orElseThrow(() -> new NoSuchElementException("No lesson found with id '" + lessonId + "'"));
 
         Set<UUID> completed = completedIds(progressService.progressByLesson(enrollment.getId()));
-        String reason = lockReason(lesson, visible, Instant.now(), completed);
+        Set<UUID> unpassed = assignmentResultService.lessonIdsWithUnpassedRequired(courseId, enrollment.getId());
+        String reason = lockReason(lesson, visible, Instant.now(), completed, unpassed);
         if (reason != null) {
             throw new LessonLockedException(reason);
         }
@@ -136,8 +142,10 @@ public class StudentLessonService {
             }
             List<Lesson> visible = visibleLessons(courseId);
             Set<UUID> completed = completedIds(progressService.progressByLesson(enrollment.get().getId()));
+            Set<UUID> unpassed = assignmentResultService.lessonIdsWithUnpassedRequired(courseId,
+                    enrollment.get().getId());
             boolean isVisible = visible.stream().anyMatch(l -> l.getId().equals(lesson.getId()));
-            if (isVisible && lockReason(lesson, visible, now, completed) == null) {
+            if (isVisible && lockReason(lesson, visible, now, completed, unpassed) == null) {
                 return true;
             }
         }
@@ -178,7 +186,8 @@ public class StudentLessonService {
                 .toList();
     }
 
-    private String lockReason(Lesson lesson, List<Lesson> visible, Instant now, Set<UUID> completed) {
+    private String lockReason(Lesson lesson, List<Lesson> visible, Instant now, Set<UUID> completed,
+            Set<UUID> unpassed) {
         if (LessonStatus.CANCELLED.equals(lesson.getStatus())) {
             return REASON_CANCELLED;
         }
@@ -191,16 +200,27 @@ public class StudentLessonService {
                 yield now.isBefore(lesson.getStartsAt()) ? REASON_NOT_STARTED : null;
             }
             // "sequential" and, defensively, anything unknown (the DB constrains the values).
-            default -> previousLessonSatisfied(lesson, visible, completed) ? null : REASON_PREVIOUS_INCOMPLETE;
+            default -> sequentialLockReason(lesson, visible, completed, unpassed);
         };
     }
 
-    private boolean previousLessonSatisfied(Lesson lesson, List<Lesson> visible, Set<UUID> completed) {
+    /**
+     * Null when the previous visible, non-cancelled lesson is completed and none of its required
+     * assignments is still unpassed (or there is no previous lesson).
+     */
+    private String sequentialLockReason(Lesson lesson, List<Lesson> visible, Set<UUID> completed,
+            Set<UUID> unpassed) {
         Optional<Lesson> previous = visible.stream()
                 .filter(l -> !LessonStatus.CANCELLED.equals(l.getStatus()))
                 .filter(l -> l.getSequenceNumber() < lesson.getSequenceNumber())
                 .reduce((first, second) -> second); // list is ordered by sequence number
-        return previous.isEmpty() || completed.contains(previous.get().getId());
+        if (previous.isEmpty()) {
+            return null;
+        }
+        if (!completed.contains(previous.get().getId())) {
+            return REASON_PREVIOUS_INCOMPLETE;
+        }
+        return unpassed.contains(previous.get().getId()) ? REASON_ASSIGNMENT_NOT_PASSED : null;
     }
 
     private StudentLessonDto toDto(Lesson lesson, String lockReason, String progressStatus) {

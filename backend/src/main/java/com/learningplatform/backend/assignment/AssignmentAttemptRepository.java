@@ -37,5 +37,16 @@ public interface AssignmentAttemptRepository extends JpaRepository<AssignmentAtt
     @Query("SELECT a.assignment.id FROM AssignmentAttempt a WHERE a.id = :attemptId")
     Optional<UUID> findAssignmentIdById(@Param("attemptId") UUID attemptId);
 
+    /** Attempts waiting for a teacher in the given course. */
+    @Query("SELECT COUNT(a) FROM AssignmentAttempt a WHERE a.status = 'submitted' "
+            + "AND a.assignment.lesson.course.id = :courseId")
+    long countSubmittedByCourseId(@Param("courseId") UUID courseId);
+
+    /** Oldest-first page of attempts waiting for a teacher in any of the courses. */
+    @Query("SELECT a FROM AssignmentAttempt a WHERE a.status = 'submitted' "
+            + "AND a.assignment.lesson.course.id IN :courseIds ORDER BY a.submittedAt, a.id")
+    List<AssignmentAttempt> findSubmittedByCourseIds(@Param("courseIds") List<UUID> courseIds,
+            org.springframework.data.domain.Pageable pageable);
+
     boolean existsByAssignmentId(UUID assignmentId);
 }
