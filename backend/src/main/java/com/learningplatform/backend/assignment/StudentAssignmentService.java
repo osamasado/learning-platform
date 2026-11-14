@@ -48,6 +48,7 @@ public class StudentAssignmentService {
     private final AnswerRepository answerRepository;
     private final StudentLessonService studentLessonService;
     private final MediaService mediaService;
+    private final AssignmentResultService resultService;
     private final MediaAssetRepository mediaAssetRepository;
 
     private static final Set<String> FILE_EXTENSIONS = Set.of("pdf", "png", "jpg", "jpeg");
@@ -358,7 +359,9 @@ public class StudentAssignmentService {
         return new StudentAssignmentDto(assignment.getId(), assignment.getLesson().getId(), assignment.getTitle(),
                 assignment.getInstructions(), assignment.getDueAt(), assignment.getMaxAttempts(),
                 attemptRepository.countByAssignmentAndEnrollment(assignment.getId(), enrollment.getId()),
-                assignment.isRequiredToUnlock(), maxScore, resultScore(assignment, enrollment), studentQuestions);
+                assignment.isRequiredToUnlock(), maxScore, assignment.getPassPercentage(),
+                resultService.resultScore(assignment, enrollment.getId()),
+                resultService.passed(assignment, enrollment.getId()), studentQuestions);
     }
 
     private AttemptDto toDto(AssignmentAttempt attempt) {
@@ -377,19 +380,5 @@ public class StudentAssignmentService {
         return new AttemptDto(attempt.getId(), attempt.getAssignment().getId(), attempt.getAttemptNumber(),
                 attempt.getStatus(), attempt.getStartedAt(), attempt.getSubmittedAt(), attempt.getDurationSeconds(),
                 graded ? attempt.getScore() : null, maxScore, graded ? attempt.getFeedback() : null, answers);
-    }
-
-    /** The student's score by the assignment's policy: best graded attempt, or the latest graded one. */
-    private BigDecimal resultScore(Assignment assignment, Enrollment enrollment) {
-        List<AssignmentAttempt> graded = attemptRepository
-                .findByAssignmentAndEnrollment(assignment.getId(), enrollment.getId()).stream()
-                .filter(a -> AttemptStatus.GRADED.equals(a.getStatus())).toList();
-        if (graded.isEmpty()) {
-            return null;
-        }
-        if ("latest".equals(assignment.getAttemptScoring())) {
-            return graded.get(graded.size() - 1).getScore(); // ordered by attempt number
-        }
-        return graded.stream().map(AssignmentAttempt::getScore).max(BigDecimal::compareTo).orElse(null);
     }
 }
