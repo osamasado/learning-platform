@@ -60,6 +60,12 @@ public class AssignmentAttempt {
     @Column(name = "graded_at")
     private Instant gradedAt;
 
+    /** Teacher feedback on the whole attempt. */
+    private String feedback;
+
+    @Column(name = "grader_id")
+    private UUID graderId;
+
     @Version
     private long version;
 
