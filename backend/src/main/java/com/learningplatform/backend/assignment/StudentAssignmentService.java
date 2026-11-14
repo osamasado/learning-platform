@@ -369,13 +369,14 @@ public class StudentAssignmentService {
                         a.getSelectedOptions().stream().map(QuestionOption::getId).sorted().toList(),
                         a.getTextResponse(), a.getMediaAsset() == null ? null : a.getMediaAsset().getId(),
                         a.getMediaAsset() == null ? null : a.getMediaAsset().getOriginalFilename(),
-                        graded ? a.getCorrect() : null, graded ? a.getScore() : null))
+                        graded ? a.getCorrect() : null, graded ? a.getScore() : null,
+                        graded ? a.getFeedback() : null))
                 .toList();
         BigDecimal maxScore = graded ? questionRepository.findByAssignmentId(attempt.getAssignment().getId())
                 .stream().map(Question::getPoints).reduce(BigDecimal.ZERO, BigDecimal::add) : null;
         return new AttemptDto(attempt.getId(), attempt.getAssignment().getId(), attempt.getAttemptNumber(),
                 attempt.getStatus(), attempt.getStartedAt(), attempt.getSubmittedAt(), attempt.getDurationSeconds(),
-                graded ? attempt.getScore() : null, maxScore, answers);
+                graded ? attempt.getScore() : null, maxScore, graded ? attempt.getFeedback() : null, answers);
     }
 
     /** The student's score by the assignment's policy: best graded attempt, or the latest graded one. */
