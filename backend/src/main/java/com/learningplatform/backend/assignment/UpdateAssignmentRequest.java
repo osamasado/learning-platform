@@ -16,6 +16,7 @@ public record UpdateAssignmentRequest(
         @Pattern(regexp = "^(highest|latest)$", message = "attemptScoring must be one of: highest, latest")
         String attemptScoring,
         Boolean requiredToUnlock,
+        @Min(0) @Max(100) Integer passPercentage,
         @Pattern(regexp = "^(draft|published)$", message = "status must be one of: draft, published")
         String status) {
 }

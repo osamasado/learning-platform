@@ -18,6 +18,7 @@ public record AssignmentDto(
         int maxAttempts,
         String attemptScoring,
         boolean requiredToUnlock,
+        int passPercentage,
         String status,
         BigDecimal maxScore,
         List<QuestionDto> questions,
