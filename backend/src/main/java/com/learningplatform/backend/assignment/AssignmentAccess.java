@@ -20,6 +20,14 @@ public class AssignmentAccess {
 
     private final AssignmentRepository assignmentRepository;
     private final LessonAccess lessonAccess;
+    private final AssignmentAttemptRepository attemptRepository;
+
+    /** Unknown attempt gives 404; an attempt of an assignment in an unassigned course gives 403. */
+    public void requireTeacherOfAttempt(User teacher, UUID attemptId) {
+        UUID assignmentId = attemptRepository.findAssignmentIdById(attemptId)
+                .orElseThrow(() -> new NoSuchElementException("No attempt found with id '" + attemptId + "'"));
+        requireTeacherOfAssignment(teacher, assignmentId);
+    }
 
     public void requireTeacherOfAssignment(User teacher, UUID assignmentId) {
         UUID courseId = assignmentRepository.findCourseIdById(assignmentId)
