@@ -56,6 +56,9 @@ public class Answer {
 
     private BigDecimal score;
 
+    /** Teacher feedback on this answer. */
+    private String feedback;
+
     @ManyToMany
     @JoinTable(name = "answer_selected_options",
             joinColumns = @JoinColumn(name = "answer_id"),

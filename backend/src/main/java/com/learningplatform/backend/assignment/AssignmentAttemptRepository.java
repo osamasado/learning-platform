@@ -29,5 +29,13 @@ public interface AssignmentAttemptRepository extends JpaRepository<AssignmentAtt
             + "AND a.enrollment.id = :enrollmentId")
     int maxAttemptNumber(@Param("assignmentId") UUID assignmentId, @Param("enrollmentId") UUID enrollmentId);
 
+    @Query("SELECT a FROM AssignmentAttempt a WHERE a.assignment.id = :assignmentId AND a.status IN :statuses "
+            + "ORDER BY a.submittedAt, a.id")
+    List<AssignmentAttempt> findByAssignmentAndStatuses(@Param("assignmentId") UUID assignmentId,
+            @Param("statuses") List<String> statuses);
+
+    @Query("SELECT a.assignment.id FROM AssignmentAttempt a WHERE a.id = :attemptId")
+    Optional<UUID> findAssignmentIdById(@Param("attemptId") UUID attemptId);
+
     boolean existsByAssignmentId(UUID assignmentId);
 }
