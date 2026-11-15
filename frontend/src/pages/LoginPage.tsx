@@ -6,6 +6,7 @@ import { useAuth } from "../auth/AuthContext";
 function dashboardPathForRole(role: string): string {
   if (role === "admin") return "/admin";
   if (role === "teacher") return "/teacher";
+  if (role === "student") return "/student";
   return "/";
 }
 
