@@ -43,6 +43,11 @@ public class StudentAssignmentController {
         return studentAssignmentService.getAssignment(student, assignmentId);
     }
 
+    @GetMapping("/assignments/{assignmentId}/attempts")
+    public List<AttemptDto> listAttempts(@AuthenticationPrincipal User student, @PathVariable UUID assignmentId) {
+        return studentAssignmentService.listAttempts(student, assignmentId);
+    }
+
     /** 201 for a new attempt, 200 when the student's open attempt is returned. */
     @PostMapping("/assignments/{assignmentId}/attempts")
     public ResponseEntity<AttemptDto> startAttempt(@AuthenticationPrincipal User student,
