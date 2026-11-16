@@ -461,6 +461,34 @@ class StudentAssignmentControllerTest {
     }
 
     @Test
+    void aStudentListsOwnAttemptsOldestFirstAndOthersCannot() throws Exception {
+        MockHttpSession student = login("att-list@example.com", Role.STUDENT);
+        MockHttpSession other = login("att-list-other@example.com", Role.STUDENT);
+        Course course = persistCourse("att-list");
+        enroll("att-list@example.com", course, EnrollmentStatus.ACTIVE);
+        Fixture f = persistAssignment(persistLesson(course, 1, LessonStatus.PUBLISHED, "always"),
+                AssignmentStatus.PUBLISHED, 3, null);
+        String url = "/api/v1/student/assignments/" + f.assignment().getId() + "/attempts";
+
+        mockMvc.perform(get(url).session(student)).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+
+        submitWith(student, f, perfectAnswers(f));
+        startAttempt(student, f.assignment(), 201); // second attempt stays open
+
+        mockMvc.perform(get(url).session(student))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].attemptNumber").value(1))
+                .andExpect(jsonPath("$[0].status").value("graded"))
+                .andExpect(jsonPath("$[0].score").value(8.0))
+                .andExpect(jsonPath("$[1].attemptNumber").value(2))
+                .andExpect(jsonPath("$[1].status").value("in_progress"))
+                .andExpect(jsonPath("$[1].score").doesNotExist());
+        mockMvc.perform(get(url).session(other)).andExpect(status().isForbidden());
+        mockMvc.perform(get(url)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void theAttemptLimitIsEnforcedAcrossSubmittedAttempts() throws Exception {
         MockHttpSession student = login("att-limit@example.com", Role.STUDENT);
         Course course = persistCourse("att-limit");
