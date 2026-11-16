@@ -29,6 +29,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     if (csrfToken) headers["X-XSRF-TOKEN"] = csrfToken;
   }
 
+  // A multipart body needs the browser to set the Content-Type itself (it adds the boundary).
+  if (init?.body instanceof FormData) delete headers["Content-Type"];
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
     credentials: "include",
     headers,
@@ -56,6 +59,7 @@ export const api = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, body?: unknown) =>
     request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) }),
+  postForm: <T>(path: string, body: FormData) => request<T>(path, { method: "POST", body }),
   put: <T>(path: string, body?: unknown) =>
     request<T>(path, { method: "PUT", body: body === undefined ? undefined : JSON.stringify(body) }),
   delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
