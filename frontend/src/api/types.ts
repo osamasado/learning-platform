@@ -146,6 +146,50 @@ export interface StudentCourseProgress {
   assignments: StudentAssignmentProgress[];
 }
 
+export interface LessonContent {
+  id: string;
+  lessonId: string;
+  contentType: "text" | "video" | "audio" | "document" | "link";
+  title: string;
+  bodyText: string | null;
+  resourceUrl: string | null;
+  mediaAssetId: string | null;
+  sortOrder: number;
+}
+
+export interface StudentLessonDetail {
+  lesson: StudentLesson;
+  meetingUrl: string | null;
+  contents: LessonContent[];
+}
+
+export interface LessonProgress {
+  lessonId: string;
+  status: string;
+  openedAt: string | null;
+  completedAt: string | null;
+}
+
+export interface StudentAssignmentSummary {
+  id: string;
+  lessonId: string;
+  title: string;
+  instructions: string | null;
+  dueAt: string | null;
+  maxAttempts: number;
+  attemptsUsed: number;
+  requiredToUnlock: boolean;
+  maxScore: number;
+  passPercentage: number;
+  score: number | null;
+  passed: boolean;
+}
+
+export interface SignedUrl {
+  url: string;
+  expiresAt: string;
+}
+
 export interface AdminEnrollment {
   id: string;
   courseId: string;

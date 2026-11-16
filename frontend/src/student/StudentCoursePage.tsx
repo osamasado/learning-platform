@@ -33,7 +33,13 @@ export function StudentCoursePage() {
               <ol className="plain-list">
                 {course.lessons.map((lesson) => (
                   <li key={lesson.id}>
-                    <strong>{lesson.title}</strong>{" "}
+                    {lesson.locked ? (
+                      <strong>{lesson.title}</strong>
+                    ) : (
+                      <strong>
+                        <Link to={`/student/lessons/${lesson.id}`}>{lesson.title}</Link>
+                      </strong>
+                    )}{" "}
                     <span className={lesson.locked ? "badge badge--locked" : "badge"}>
                       {lesson.locked ? lockReasonLabel(lesson.lockReason) : progressLabel(lesson.progressStatus)}
                     </span>

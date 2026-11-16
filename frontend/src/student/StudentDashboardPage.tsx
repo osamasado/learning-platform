@@ -29,7 +29,8 @@ export function StudentDashboardPage() {
               <p>
                 {course.nextLesson ? (
                   <>
-                    <strong>Next lesson:</strong> {course.nextLesson.title}
+                    <strong>Next lesson:</strong>{" "}
+                    <Link to={`/student/lessons/${course.nextLesson.id}`}>{course.nextLesson.title}</Link>
                   </>
                 ) : course.totalLessons > 0 && course.completedLessons === course.totalLessons ? (
                   "You have completed every lesson."

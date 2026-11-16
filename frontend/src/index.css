@@ -329,6 +329,15 @@ textarea:focus-visible {
   font-size: 0.8rem;
 }
 
+.lesson-media {
+  width: 100%;
+  max-width: 48rem;
+}
+
+.lesson-text {
+  white-space: pre-wrap;
+}
+
 .badge--locked {
   border-style: dashed;
 }
