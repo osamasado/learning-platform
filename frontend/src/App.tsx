@@ -18,6 +18,7 @@ import { TrialBookingPage } from "./pages/TrialBookingPage";
 import { StudentCoursePage } from "./student/StudentCoursePage";
 import { StudentDashboardPage } from "./student/StudentDashboardPage";
 import { StudentLayout } from "./student/StudentLayout";
+import { StudentLessonPage } from "./student/StudentLessonPage";
 import { TeacherCalendarPage } from "./teacher/TeacherCalendarPage";
 import { TeacherDashboardPage } from "./teacher/TeacherDashboardPage";
 import { TeacherLayout } from "./teacher/TeacherLayout";
@@ -57,6 +58,7 @@ export function App() {
         <Route element={<StudentLayout />}>
           <Route index element={<StudentDashboardPage />} />
           <Route path="courses/:courseId" element={<StudentCoursePage />} />
+          <Route path="lessons/:lessonId" element={<StudentLessonPage />} />
         </Route>
       </Route>
     </Routes>
