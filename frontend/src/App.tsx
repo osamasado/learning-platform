@@ -15,6 +15,9 @@ import { CoursesPage } from "./pages/CoursesPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { TrialBookingPage } from "./pages/TrialBookingPage";
+import { StudentCoursePage } from "./student/StudentCoursePage";
+import { StudentDashboardPage } from "./student/StudentDashboardPage";
+import { StudentLayout } from "./student/StudentLayout";
 import { TeacherCalendarPage } from "./teacher/TeacherCalendarPage";
 import { TeacherDashboardPage } from "./teacher/TeacherDashboardPage";
 import { TeacherLayout } from "./teacher/TeacherLayout";
@@ -47,6 +50,13 @@ export function App() {
         <Route element={<TeacherLayout />}>
           <Route index element={<TeacherDashboardPage />} />
           <Route path="calendar" element={<TeacherCalendarPage />} />
+        </Route>
+      </Route>
+
+      <Route path="student" element={<ProtectedRoute allowedRoles={["student"]} />}>
+        <Route element={<StudentLayout />}>
+          <Route index element={<StudentDashboardPage />} />
+          <Route path="courses/:courseId" element={<StudentCoursePage />} />
         </Route>
       </Route>
     </Routes>

@@ -94,6 +94,58 @@ export interface TeacherCourse {
   durationWeeks: number;
 }
 
+export interface StudentLesson {
+  id: string;
+  courseId: string;
+  title: string;
+  description: string | null;
+  sequenceNumber: number;
+  startsAt: string | null;
+  endsAt: string | null;
+  status: string;
+  availabilityMode: string;
+  locked: boolean;
+  lockReason: string | null;
+  progressStatus: string;
+}
+
+export interface StudentCourseSummary {
+  courseId: string;
+  slug: string;
+  title: string;
+  totalLessons: number;
+  completedLessons: number;
+  percentComplete: number;
+  nextLesson: StudentLesson | null;
+}
+
+export interface StudentAssignmentProgress {
+  assignmentId: string;
+  lessonId: string;
+  title: string;
+  dueAt: string | null;
+  requiredToUnlock: boolean;
+  maxAttempts: number;
+  attemptsUsed: number;
+  status: "not_started" | "in_progress" | "submitted" | "graded";
+  score: number | null;
+  maxScore: number;
+  passPercentage: number;
+  passed: boolean;
+}
+
+export interface StudentCourseProgress {
+  courseId: string;
+  slug: string;
+  title: string;
+  totalLessons: number;
+  completedLessons: number;
+  percentComplete: number;
+  nextLesson: StudentLesson | null;
+  lessons: StudentLesson[];
+  assignments: StudentAssignmentProgress[];
+}
+
 export interface AdminEnrollment {
   id: string;
   courseId: string;

@@ -295,6 +295,44 @@ textarea:focus-visible {
   margin-top: 2rem;
 }
 
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.progress__track {
+  flex: 1;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.progress__fill {
+  height: 100%;
+  background: var(--color-primary);
+}
+
+.progress__value {
+  font-variant-numeric: tabular-nums;
+  min-width: 3ch;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.05rem 0.55rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.badge--locked {
+  border-style: dashed;
+}
+
 .data-table {
   width: 100%;
   border-collapse: collapse;
