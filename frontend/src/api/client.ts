@@ -1,11 +1,14 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080/api/v1";
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080/api/v1";
 
 export class ApiError extends Error {
   status: number;
+  /** Machine readable code some problems carry (for example the lock reason of a locked lesson). */
+  reason: string | null;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, reason: string | null = null) {
     super(message);
     this.status = status;
+    this.reason = reason;
   }
 }
 
@@ -34,7 +37,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!response.ok) {
     const problem = await response.json().catch(() => null);
-    throw new ApiError(response.status, problem?.detail ?? `Request to ${path} failed`);
+    throw new ApiError(
+      response.status,
+      problem?.detail ?? `Request to ${path} failed`,
+      typeof problem?.reason === "string" ? problem.reason : null,
+    );
   }
 
   const text = await response.text();
