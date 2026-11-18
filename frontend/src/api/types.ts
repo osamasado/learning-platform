@@ -243,6 +243,118 @@ export interface SignedUrl {
   expiresAt: string;
 }
 
+export interface StudentRef {
+  id: string;
+  fullName: string;
+  email: string;
+}
+
+export interface TeacherDashboard {
+  pendingGradingTotal: number;
+  courses: {
+    courseId: string;
+    slug: string;
+    title: string;
+    activeStudents: number;
+    lessons: number;
+    averageCompletionPercent: number;
+    pendingGrading: number;
+  }[];
+  pendingSubmissions: {
+    attemptId: string;
+    assignmentId: string;
+    assignmentTitle: string;
+    courseId: string;
+    attemptNumber: number;
+    student: StudentRef;
+    submittedAt: string | null;
+  }[];
+}
+
+export interface TeacherCourseProgress {
+  courseId: string;
+  slug: string;
+  title: string;
+  totalLessons: number;
+  requiredAssignments: number;
+  students: {
+    studentId: string;
+    fullName: string;
+    email: string;
+    completedLessons: number;
+    percentComplete: number;
+    requiredAssignmentsPassed: number;
+    lastActivityAt: string | null;
+  }[];
+}
+
+export interface TeacherLesson {
+  id: string;
+  courseId: string;
+  title: string;
+  sequenceNumber: number;
+  status: string;
+}
+
+export interface TeacherAssignment {
+  id: string;
+  lessonId: string;
+  title: string;
+  status: string;
+  dueAt: string | null;
+  maxScore: number;
+  passPercentage: number;
+}
+
+export interface Submission {
+  attemptId: string;
+  attemptNumber: number;
+  status: "submitted" | "graded";
+  student: StudentRef;
+  submittedAt: string | null;
+  score: number | null;
+  maxScore: number;
+  gradedAt: string | null;
+  pendingAnswers: number;
+}
+
+export interface TeacherQuestionAnswer {
+  questionId: string;
+  questionType: QuestionType;
+  prompt: string;
+  points: number;
+  autoGraded: boolean;
+  answered: boolean;
+  selectedOptions: string[];
+  textResponse: string | null;
+  mediaAssetId: string | null;
+  fileName: string | null;
+  correct: boolean | null;
+  score: number | null;
+  feedback: string | null;
+}
+
+export interface TeacherAttempt {
+  id: string;
+  assignmentId: string;
+  attemptNumber: number;
+  status: "in_progress" | "submitted" | "graded";
+  student: StudentRef;
+  startedAt: string;
+  submittedAt: string | null;
+  score: number | null;
+  maxScore: number;
+  gradedAt: string | null;
+  graderId: string | null;
+  feedback: string | null;
+  questions: TeacherQuestionAnswer[];
+}
+
+export interface GradeRequest {
+  answers?: { questionId: string; score?: number; feedback?: string }[];
+  feedback?: string;
+}
+
 export interface AdminEnrollment {
   id: string;
   courseId: string;
