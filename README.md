@@ -35,6 +35,13 @@ cd backend
 
 Starts on `http://localhost:8080`. Health check: `GET /actuator/health`.
 
+With the `dev` profile the first start also creates sample data (see `DevDataSeeder`): log in with
+`admin@learning.test`, `teacher@learning.test`, `student@learning.test` or `student2@learning.test`.
+The password is `app.dev-seed.password` in `backend/src/main/resources/application-dev.properties`
+(a throwaway value for the local dev database only). The student and teacher are enrolled/assigned to
+one small course ("German A1 (dev sample)") with three lessons and a quiz. The seed never runs without
+the `dev` profile.
+
 ### Frontend
 
 ```bash
