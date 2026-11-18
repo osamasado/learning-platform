@@ -81,7 +81,9 @@ export function StudentLessonPage() {
               <ul className="plain-list">
                 {assignments.data.map((a) => (
                   <li key={a.id}>
-                    <strong>{a.title}</strong>
+                    <strong>
+                      <Link to={`/student/assignments/${a.id}`}>{a.title}</Link>
+                    </strong>
                     {a.requiredToUnlock && <span className="card-date"> (required to unlock the next lesson)</span>}
                     <div className="card-date">
                       {a.dueAt && <>Due {new Date(a.dueAt).toLocaleString()} · </>}

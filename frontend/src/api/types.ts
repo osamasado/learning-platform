@@ -185,6 +185,59 @@ export interface StudentAssignmentSummary {
   passed: boolean;
 }
 
+export type QuestionType =
+  | "single_choice"
+  | "multiple_choice"
+  | "true_false"
+  | "short_text"
+  | "file_upload"
+  | "audio_upload";
+
+export interface AssignmentQuestion {
+  id: string;
+  questionType: QuestionType;
+  prompt: string;
+  points: number;
+  sortOrder: number;
+  options: { id: string; text: string; sortOrder: number }[];
+}
+
+export interface StudentAssignment extends StudentAssignmentSummary {
+  questions: AssignmentQuestion[];
+}
+
+export interface AttemptAnswer {
+  questionId: string;
+  selectedOptionIds: string[];
+  textResponse: string | null;
+  mediaAssetId: string | null;
+  fileName: string | null;
+  /** Result fields are only set once the attempt is graded. */
+  correct: boolean | null;
+  score: number | null;
+  feedback: string | null;
+}
+
+export interface Attempt {
+  id: string;
+  assignmentId: string;
+  attemptNumber: number;
+  status: "in_progress" | "submitted" | "graded";
+  startedAt: string;
+  submittedAt: string | null;
+  durationSeconds: number | null;
+  score: number | null;
+  maxScore: number | null;
+  feedback: string | null;
+  answers: AttemptAnswer[];
+}
+
+export interface AnswerInput {
+  questionId: string;
+  selectedOptionIds?: string[];
+  textResponse?: string;
+}
+
 export interface SignedUrl {
   url: string;
   expiresAt: string;

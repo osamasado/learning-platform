@@ -70,7 +70,7 @@ export function StudentCoursePage() {
                   {course.assignments.map((a) => (
                     <tr key={a.assignmentId}>
                       <td>
-                        {a.title}
+                        <Link to={`/student/assignments/${a.assignmentId}`}>{a.title}</Link>
                         {a.requiredToUnlock && <span className="card-date"> (required to unlock)</span>}
                       </td>
                       <td>{lessonTitles.get(a.lessonId) ?? ""}</td>

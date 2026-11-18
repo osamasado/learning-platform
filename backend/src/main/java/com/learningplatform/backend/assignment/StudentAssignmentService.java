@@ -75,6 +75,16 @@ public class StudentAssignmentService {
         return toDto(assignment, enrollment);
     }
 
+    /** The student's own attempts at an assignment, oldest first; this is how past results and feedback are read. */
+    @Transactional(readOnly = true)
+    public List<AttemptDto> listAttempts(User student, UUID assignmentId) {
+        Assignment assignment = requirePublishedAssignment(assignmentId);
+        Enrollment enrollment = studentLessonService.requireUnlockedLessonEnrollment(student,
+                assignment.getLesson().getId());
+        return attemptRepository.findByAssignmentAndEnrollment(assignmentId, enrollment.getId()).stream()
+                .map(this::toDto).toList();
+    }
+
     @Transactional
     public StartResult startAttempt(User student, UUID assignmentId) {
         Assignment assignment = requirePublishedAssignment(assignmentId);
