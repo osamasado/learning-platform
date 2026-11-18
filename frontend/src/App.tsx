@@ -21,7 +21,10 @@ import { StudentDashboardPage } from "./student/StudentDashboardPage";
 import { StudentLayout } from "./student/StudentLayout";
 import { StudentLessonPage } from "./student/StudentLessonPage";
 import { TeacherCalendarPage } from "./teacher/TeacherCalendarPage";
+import { TeacherCoursePage } from "./teacher/TeacherCoursePage";
 import { TeacherDashboardPage } from "./teacher/TeacherDashboardPage";
+import { TeacherGradingPage } from "./teacher/TeacherGradingPage";
+import { TeacherSubmissionsPage } from "./teacher/TeacherSubmissionsPage";
 import { TeacherLayout } from "./teacher/TeacherLayout";
 
 export function App() {
@@ -52,6 +55,9 @@ export function App() {
         <Route element={<TeacherLayout />}>
           <Route index element={<TeacherDashboardPage />} />
           <Route path="calendar" element={<TeacherCalendarPage />} />
+          <Route path="courses/:courseId" element={<TeacherCoursePage />} />
+          <Route path="assignments/:assignmentId/submissions" element={<TeacherSubmissionsPage />} />
+          <Route path="attempts/:attemptId" element={<TeacherGradingPage />} />
         </Route>
       </Route>
 
