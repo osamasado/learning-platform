@@ -5,49 +5,43 @@ import java.util.NoSuchElementException;
 
 import org.springframework.stereotype.Service;
 
+import com.learningplatform.backend.common.ContentLocale;
+
 import lombok.RequiredArgsConstructor;
 
-/**
- * TODO(Phase 7 i18n, issue #8): this service only ever reads the "en"
- * translation. Once locale support lands, accept the requested locale
- * instead of hardcoding {@link #DEFAULT_LOCALE}.
- */
+/** Public course catalog; titles and descriptions are served in the requested locale, falling back to English. */
 @Service
 @RequiredArgsConstructor
 public class CourseService {
 
-    private static final String DEFAULT_LOCALE = "en";
-
     private final CourseRepository courseRepository;
 
-    public List<CourseSummaryDto> listPublishedCourses() {
+    public List<CourseSummaryDto> listPublishedCourses(String locale) {
         return courseRepository.findByStatusWithTranslations(CourseStatus.PUBLISHED).stream()
-                .map(this::toSummaryDto)
+                .map(course -> toSummaryDto(course, locale))
                 .toList();
     }
 
-    public CourseDetailDto getBySlug(String slug) {
+    public CourseDetailDto getBySlug(String slug, String locale) {
         Course course = courseRepository.findBySlugAndStatusWithTranslations(slug, CourseStatus.PUBLISHED)
                 .orElseThrow(() -> new NoSuchElementException("No course found with slug '" + slug + "'"));
-        return toDetailDto(course);
+        return toDetailDto(course, locale);
     }
 
-    private CourseTranslation translationOf(Course course) {
-        return course.getTranslations().stream()
-                .filter(t -> t.getLocale().equals(DEFAULT_LOCALE))
-                .findFirst()
+    private CourseTranslation translationOf(Course course, String locale) {
+        return ContentLocale.pick(course.getTranslations(), CourseTranslation::getLocale, locale)
                 .orElseThrow(() -> new IllegalStateException(
-                        "Course '" + course.getSlug() + "' has no '" + DEFAULT_LOCALE + "' translation"));
+                        "Course '" + course.getSlug() + "' has no translations"));
     }
 
-    private CourseSummaryDto toSummaryDto(Course course) {
-        CourseTranslation translation = translationOf(course);
+    private CourseSummaryDto toSummaryDto(Course course, String locale) {
+        CourseTranslation translation = translationOf(course, locale);
         return new CourseSummaryDto(course.getSlug(), translation.getTitle(), translation.getDescription(),
                 course.getLevel(), course.getLanguage(), course.getDurationWeeks());
     }
 
-    private CourseDetailDto toDetailDto(Course course) {
-        CourseTranslation translation = translationOf(course);
+    private CourseDetailDto toDetailDto(Course course, String locale) {
+        CourseTranslation translation = translationOf(course, locale);
         return new CourseDetailDto(course.getSlug(), translation.getTitle(), translation.getDescription(),
                 course.getLevel(), course.getLanguage(), course.getDurationWeeks(), course.getSyllabusHighlights());
     }

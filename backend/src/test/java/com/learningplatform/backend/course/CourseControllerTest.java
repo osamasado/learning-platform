@@ -1,5 +1,6 @@
 package com.learningplatform.backend.course;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -27,7 +28,7 @@ class CourseControllerTest {
 
     @Test
     void listCoursesReturnsSeededCatalog() throws Exception {
-        when(courseService.listPublishedCourses()).thenReturn(List.of(
+        when(courseService.listPublishedCourses(any())).thenReturn(List.of(
                 new CourseSummaryDto("arabic-for-beginners", "Arabic for Beginners", "desc", "Beginner", "ar", 8)));
 
         mockMvc.perform(get("/api/v1/public/courses"))
@@ -38,7 +39,7 @@ class CourseControllerTest {
 
     @Test
     void getCourseBySlugReturnsDetail() throws Exception {
-        when(courseService.getBySlug(eq("arabic-for-beginners"))).thenReturn(
+        when(courseService.getBySlug(eq("arabic-for-beginners"), any())).thenReturn(
                 new CourseDetailDto("arabic-for-beginners", "Arabic for Beginners", "desc", "Beginner", "ar", 8,
                         List.of("Alphabet")));
 
@@ -49,9 +50,19 @@ class CourseControllerTest {
 
     @Test
     void getCourseByUnknownSlugReturnsNotFound() throws Exception {
-        when(courseService.getBySlug(anyString())).thenThrow(new NoSuchElementException("not found"));
+        when(courseService.getBySlug(anyString(), any())).thenThrow(new NoSuchElementException("not found"));
 
         mockMvc.perform(get("/api/v1/public/courses/does-not-exist"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void localeQueryParameterIsPassedToTheService() throws Exception {
+        when(courseService.listPublishedCourses(eq("ar"))).thenReturn(List.of(
+                new CourseSummaryDto("arabic-for-beginners", "العربية للمبتدئين", "desc", "Beginner", "ar", 8)));
+
+        mockMvc.perform(get("/api/v1/public/courses").param("locale", "ar"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].title").value("العربية للمبتدئين"));
     }
 }
