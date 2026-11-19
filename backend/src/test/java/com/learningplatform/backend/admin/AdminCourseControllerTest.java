@@ -160,6 +160,35 @@ class AdminCourseControllerTest {
     }
 
     @Test
+    void updateCourseKeepingExistingLocaleUpdatesItInPlace() throws Exception {
+        MockHttpSession adminSession = loginAsAdmin("admin-update-same-locale@example.com");
+
+        mockMvc.perform(post("/api/v1/admin/courses")
+                        .with(csrf())
+                        .session(adminSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createCourseBody("same-locale-course", "draft")))
+                .andExpect(status().isCreated());
+        String id = courseRepository.findBySlugAndStatus("same-locale-course", "draft").orElseThrow().getId()
+                .toString();
+
+        mockMvc.perform(patch("/api/v1/admin/courses/" + id)
+                        .with(csrf())
+                        .session(adminSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"slug":"same-locale-course","status":"draft","level":"Beginner",
+                                 "language":"en","durationWeeks":6,"syllabusHighlights":[],
+                                 "translations":[
+                                  {"locale":"en","title":"Renamed","description":"Updated."},
+                                  {"locale":"de","title":"Umbenannt","description":"Neu."}]}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.translations.length()").value(2))
+                .andExpect(jsonPath("$.translations[?(@.locale == 'en')].title").value("Renamed"));
+    }
+
+    @Test
     void deleteDraftCourseSucceedsButPublishedCourseIsRejected() throws Exception {
         MockHttpSession adminSession = loginAsAdmin("admin-delete-course@example.com");
 
