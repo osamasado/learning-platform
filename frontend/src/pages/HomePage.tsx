@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
 import { useI18n } from "../i18n/useI18n";
+import { usePageMeta } from "../seo/usePageMeta";
 
 export function HomePage() {
   const { t } = useI18n();
+  usePageMeta({ description: t("home.intro") });
 
   return (
     <section className="hero">

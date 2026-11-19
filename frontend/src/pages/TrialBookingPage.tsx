@@ -5,9 +5,11 @@ import { useFetch } from "../api/useFetch";
 import { ApiError } from "../api/client";
 import { LoadingState } from "../components/RequestState";
 import { useI18n } from "../i18n/useI18n";
+import { usePageMeta } from "../seo/usePageMeta";
 
 export function TrialBookingPage() {
   const { locale, t } = useI18n();
+  usePageMeta({ title: t("trial.title"), description: t("meta.trial") });
   const { data: courses, loading: coursesLoading } = useFetch(() => coursesApi.list(locale), [locale]);
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");

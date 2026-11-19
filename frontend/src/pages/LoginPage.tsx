@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../i18n/useI18n";
+import { usePageMeta } from "../seo/usePageMeta";
 
 function dashboardPathForRole(role: string): string {
   if (role === "admin") return "/admin";
@@ -13,6 +14,7 @@ function dashboardPathForRole(role: string): string {
 
 export function LoginPage() {
   const { t } = useI18n();
+  usePageMeta({ title: t("login.title"), noindex: true });
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();

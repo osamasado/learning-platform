@@ -2,9 +2,11 @@ import { type FormEvent, useState } from "react";
 import { contactApi } from "../api/contact";
 import { ApiError } from "../api/client";
 import { useI18n } from "../i18n/useI18n";
+import { usePageMeta } from "../seo/usePageMeta";
 
 export function ContactPage() {
   const { t } = useI18n();
+  usePageMeta({ title: t("contact.title"), description: t("meta.contact") });
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
 

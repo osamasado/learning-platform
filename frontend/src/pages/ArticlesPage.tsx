@@ -3,9 +3,11 @@ import { articlesApi } from "../api/articles";
 import { useFetch } from "../api/useFetch";
 import { EmptyState, ErrorState, LoadingState } from "../components/RequestState";
 import { useI18n } from "../i18n/useI18n";
+import { usePageMeta } from "../seo/usePageMeta";
 
 export function ArticlesPage() {
   const { locale, t, formatDate } = useI18n();
+  usePageMeta({ title: t("articles.title"), description: t("meta.articles") });
   const { data: articles, error, loading } = useFetch(() => articlesApi.list(locale), [locale]);
 
   if (loading) return <LoadingState label={t("articles.loading")} />;
