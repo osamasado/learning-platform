@@ -73,6 +73,40 @@ export interface AdminCourse {
   updatedAt: string;
 }
 
+export interface SaveCourseRequest {
+  slug: string;
+  status: string;
+  level: string;
+  language: string;
+  durationWeeks: number;
+  syllabusHighlights: string[];
+  translations: AdminCourseTranslation[];
+}
+
+export interface AdminArticleTranslation {
+  locale: string;
+  title: string;
+  excerpt: string;
+  body: string;
+}
+
+export interface AdminArticle {
+  id: string;
+  slug: string;
+  status: string;
+  publishedOn: string;
+  translations: AdminArticleTranslation[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SaveArticleRequest {
+  slug: string;
+  status: string;
+  publishedOn: string;
+  translations: AdminArticleTranslation[];
+}
+
 export interface CalendarLesson {
   id: string;
   courseId: string;
