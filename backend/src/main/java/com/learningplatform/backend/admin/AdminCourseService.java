@@ -65,11 +65,7 @@ public class AdminCourseService {
                 request.durationWeeks(), request.syllabusHighlights());
         course.setUpdatedAt(Instant.now());
 
-        // Mutate the existing (orphanRemoval-tracked) collection in place rather than
-        // replacing the List reference, so Hibernate deletes rows for removed locales
-        // instead of orphaning them.
-        course.getTranslations().clear();
-        course.getTranslations().addAll(toTranslations(course, request.translations()));
+        syncTranslations(course, request.translations());
 
         return toDto(courseRepository.save(course));
     }
@@ -91,6 +87,26 @@ public class AdminCourseService {
         course.setLanguage(language);
         course.setDurationWeeks(durationWeeks);
         course.setSyllabusHighlights(syllabusHighlights == null ? List.of() : syllabusHighlights);
+    }
+
+    /**
+     * Updates matching locales in place, adds new ones and removes the rest. Clearing and
+     * re-adding would make Hibernate insert before it deletes and trip the unique
+     * (course_id, locale) constraint when a locale is kept.
+     */
+    private void syncTranslations(Course course, List<CourseTranslationRequest> requests) {
+        List<String> requestedLocales = requests.stream().map(CourseTranslationRequest::locale).toList();
+        course.getTranslations().removeIf(t -> !requestedLocales.contains(t.getLocale()));
+        for (CourseTranslationRequest r : requests) {
+            CourseTranslation existing = course.getTranslations().stream()
+                    .filter(t -> t.getLocale().equals(r.locale())).findFirst().orElse(null);
+            if (existing == null) {
+                course.getTranslations().addAll(toTranslations(course, List.of(r)));
+            } else {
+                existing.setTitle(r.title());
+                existing.setDescription(r.description());
+            }
+        }
     }
 
     private List<CourseTranslation> toTranslations(Course course, List<CourseTranslationRequest> requests) {
