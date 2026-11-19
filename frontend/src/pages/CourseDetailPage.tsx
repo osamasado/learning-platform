@@ -2,12 +2,15 @@ import { Link, useParams } from "react-router-dom";
 import { coursesApi } from "../api/courses";
 import { useFetch } from "../api/useFetch";
 import { ErrorState, LoadingState } from "../components/RequestState";
+import { useI18n } from "../i18n/useI18n";
+import { levelLabel } from "./levelLabel";
 
 export function CourseDetailPage() {
   const { slug = "" } = useParams<{ slug: string }>();
-  const { data: course, error, loading } = useFetch(() => coursesApi.getBySlug(slug), [slug]);
+  const { locale, t, plural, languageName } = useI18n();
+  const { data: course, error, loading } = useFetch(() => coursesApi.getBySlug(slug, locale), [slug, locale]);
 
-  if (loading) return <LoadingState label="Loading course…" />;
+  if (loading) return <LoadingState label={t("courses.loadingOne")} />;
   if (error) return <ErrorState message={error} />;
   if (!course) return null;
 
@@ -17,26 +20,26 @@ export function CourseDetailPage() {
       <p>{course.description}</p>
       <dl className="card-meta">
         <div>
-          <dt>Level</dt>
-          <dd>{course.level}</dd>
+          <dt>{t("courses.level")}</dt>
+          <dd>{levelLabel(course.level, t)}</dd>
         </div>
         <div>
-          <dt>Language</dt>
-          <dd>{course.language}</dd>
+          <dt>{t("courses.language")}</dt>
+          <dd>{languageName(course.language)}</dd>
         </div>
         <div>
-          <dt>Duration</dt>
-          <dd>{course.durationWeeks} weeks</dd>
+          <dt>{t("courses.duration")}</dt>
+          <dd>{plural("weeks", course.durationWeeks)}</dd>
         </div>
       </dl>
-      <h2>What you'll cover</h2>
+      <h2>{t("courses.syllabus")}</h2>
       <ul>
         {course.syllabusHighlights.map((highlight) => (
           <li key={highlight}>{highlight}</li>
         ))}
       </ul>
       <Link to="/trial" className="button button--primary">
-        Book a free trial for this course
+        {t("courses.ctaTrial")}
       </Link>
     </article>
   );

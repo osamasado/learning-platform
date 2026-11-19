@@ -1,8 +1,10 @@
 import { type FormEvent, useState } from "react";
 import { contactApi } from "../api/contact";
 import { ApiError } from "../api/client";
+import { useI18n } from "../i18n/useI18n";
 
 export function ContactPage() {
+  const { t } = useI18n();
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -23,33 +25,33 @@ export function ContactPage() {
       formElement.reset();
     } catch (err) {
       setStatus("error");
-      setErrorMessage(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setErrorMessage(err instanceof ApiError ? err.message : t("common.error"));
     }
   }
 
   if (status === "success") {
     return (
       <section>
-        <h1>Message sent</h1>
-        <p role="status">Thanks for reaching out &mdash; we'll reply by email soon.</p>
+        <h1>{t("contact.successTitle")}</h1>
+        <p role="status">{t("contact.successText")}</p>
       </section>
     );
   }
 
   return (
     <section>
-      <h1>Contact us</h1>
+      <h1>{t("contact.title")}</h1>
       <form onSubmit={handleSubmit} className="form">
         <div className="form-field">
-          <label htmlFor="fullName">Full name</label>
+          <label htmlFor="fullName">{t("form.fullName")}</label>
           <input id="fullName" name="fullName" type="text" required />
         </div>
         <div className="form-field">
-          <label htmlFor="email">Email</label>
-          <input id="email" name="email" type="email" required />
+          <label htmlFor="email">{t("form.email")}</label>
+          <input id="email" name="email" type="email" required dir="auto" />
         </div>
         <div className="form-field">
-          <label htmlFor="message">Message</label>
+          <label htmlFor="message">{t("form.message")}</label>
           <textarea id="message" name="message" rows={5} required />
         </div>
         {status === "error" && (
@@ -58,7 +60,7 @@ export function ContactPage() {
           </p>
         )}
         <button type="submit" className="button button--primary" disabled={status === "submitting"}>
-          {status === "submitting" ? "Sending…" : "Send message"}
+          {status === "submitting" ? t("form.sending") : t("contact.send")}
         </button>
       </form>
     </section>

@@ -4,9 +4,11 @@ import { trialBookingsApi } from "../api/trialBookings";
 import { useFetch } from "../api/useFetch";
 import { ApiError } from "../api/client";
 import { LoadingState } from "../components/RequestState";
+import { useI18n } from "../i18n/useI18n";
 
 export function TrialBookingPage() {
-  const { data: courses, loading: coursesLoading } = useFetch(() => coursesApi.list(), []);
+  const { locale, t } = useI18n();
+  const { data: courses, loading: coursesLoading } = useFetch(() => coursesApi.list(locale), [locale]);
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -28,41 +30,39 @@ export function TrialBookingPage() {
       formElement.reset();
     } catch (err) {
       setStatus("error");
-      setErrorMessage(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setErrorMessage(err instanceof ApiError ? err.message : t("common.error"));
     }
   }
 
   if (status === "success") {
     return (
       <section>
-        <h1>Trial lesson requested</h1>
-        <p role="status">
-          Thanks! We received your request and a teacher will reach out to schedule your free trial lesson.
-        </p>
+        <h1>{t("trial.successTitle")}</h1>
+        <p role="status">{t("trial.successText")}</p>
       </section>
     );
   }
 
   return (
     <section>
-      <h1>Book a free trial lesson</h1>
+      <h1>{t("trial.title")}</h1>
       <form onSubmit={handleSubmit} className="form">
         <div className="form-field">
-          <label htmlFor="fullName">Full name</label>
+          <label htmlFor="fullName">{t("form.fullName")}</label>
           <input id="fullName" name="fullName" type="text" required />
         </div>
         <div className="form-field">
-          <label htmlFor="email">Email</label>
-          <input id="email" name="email" type="email" required />
+          <label htmlFor="email">{t("form.email")}</label>
+          <input id="email" name="email" type="email" required dir="auto" />
         </div>
         <div className="form-field">
-          <label htmlFor="interestedCourseSlug">Course you're interested in</label>
+          <label htmlFor="interestedCourseSlug">{t("trial.course")}</label>
           {coursesLoading ? (
-            <LoadingState label="Loading courses…" />
+            <LoadingState label={t("courses.loading")} />
           ) : (
             <select id="interestedCourseSlug" name="interestedCourseSlug" required defaultValue="">
               <option value="" disabled>
-                Select a course
+                {t("trial.selectCourse")}
               </option>
               {courses?.map((course) => (
                 <option key={course.slug} value={course.slug}>
@@ -73,7 +73,7 @@ export function TrialBookingPage() {
           )}
         </div>
         <div className="form-field">
-          <label htmlFor="message">Anything we should know? (optional)</label>
+          <label htmlFor="message">{t("trial.message")}</label>
           <textarea id="message" name="message" rows={4} />
         </div>
         {status === "error" && (
@@ -82,7 +82,7 @@ export function TrialBookingPage() {
           </p>
         )}
         <button type="submit" className="button button--primary" disabled={status === "submitting"}>
-          {status === "submitting" ? "Sending…" : "Request trial lesson"}
+          {status === "submitting" ? t("form.sending") : t("trial.submit")}
         </button>
       </form>
     </section>

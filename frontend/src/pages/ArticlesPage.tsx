@@ -2,26 +2,28 @@ import { Link } from "react-router-dom";
 import { articlesApi } from "../api/articles";
 import { useFetch } from "../api/useFetch";
 import { EmptyState, ErrorState, LoadingState } from "../components/RequestState";
+import { useI18n } from "../i18n/useI18n";
 
 export function ArticlesPage() {
-  const { data: articles, error, loading } = useFetch(() => articlesApi.list(), []);
+  const { locale, t, formatDate } = useI18n();
+  const { data: articles, error, loading } = useFetch(() => articlesApi.list(locale), [locale]);
 
-  if (loading) return <LoadingState label="Loading news…" />;
+  if (loading) return <LoadingState label={t("articles.loading")} />;
   if (error) return <ErrorState message={error} />;
   if (!articles || articles.length === 0) {
-    return <EmptyState>No news posted yet. Check back soon.</EmptyState>;
+    return <EmptyState>{t("articles.empty")}</EmptyState>;
   }
 
   return (
     <section>
-      <h1>News</h1>
+      <h1>{t("articles.title")}</h1>
       <ul className="card-grid">
         {articles.map((article) => (
           <li key={article.slug} className="card">
             <h2>
               <Link to={`/articles/${article.slug}`}>{article.title}</Link>
             </h2>
-            <p className="card-date">{article.publishedOn}</p>
+            <p className="card-date">{formatDate(article.publishedOn)}</p>
             <p>{article.excerpt}</p>
           </li>
         ))}
