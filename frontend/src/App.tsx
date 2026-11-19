@@ -1,4 +1,5 @@
 import { Route, Routes } from "react-router-dom";
+import { AdminArticlesPage } from "./admin/AdminArticlesPage";
 import { AdminCalendarPage } from "./admin/AdminCalendarPage";
 import { AdminCoursesPage } from "./admin/AdminCoursesPage";
 import { AdminDashboardPage } from "./admin/AdminDashboardPage";
@@ -46,6 +47,7 @@ export function App() {
           <Route index element={<AdminDashboardPage />} />
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="courses" element={<AdminCoursesPage />} />
+          <Route path="articles" element={<AdminArticlesPage />} />
           <Route path="enrollments" element={<AdminEnrollmentsPage />} />
           <Route path="calendar" element={<AdminCalendarPage />} />
         </Route>

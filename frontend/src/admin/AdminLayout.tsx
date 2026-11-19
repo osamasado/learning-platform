@@ -6,6 +6,7 @@ const navItems = [
   { to: "/admin", label: "Dashboard" },
   { to: "/admin/users", label: "Users" },
   { to: "/admin/courses", label: "Courses" },
+  { to: "/admin/articles", label: "Articles" },
   { to: "/admin/enrollments", label: "Enrollments" },
   { to: "/admin/calendar", label: "Calendar" },
 ];
