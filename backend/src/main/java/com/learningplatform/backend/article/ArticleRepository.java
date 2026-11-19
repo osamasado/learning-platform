@@ -17,4 +17,14 @@ public interface ArticleRepository extends JpaRepository<Article, UUID> {
     @Query("SELECT a FROM Article a LEFT JOIN FETCH a.translations "
             + "WHERE a.slug = :slug AND a.status = :status")
     Optional<Article> findBySlugAndStatusWithTranslations(@Param("slug") String slug, @Param("status") String status);
+
+    @Query("SELECT DISTINCT a FROM Article a LEFT JOIN FETCH a.translations ORDER BY a.publishedOn DESC")
+    List<Article> findAllWithTranslations();
+
+    @Query("SELECT a FROM Article a LEFT JOIN FETCH a.translations WHERE a.id = :id")
+    Optional<Article> findByIdWithTranslations(@Param("id") UUID id);
+
+    boolean existsBySlug(String slug);
+
+    boolean existsBySlugAndIdNot(String slug, UUID id);
 }
