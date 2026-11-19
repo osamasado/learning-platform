@@ -1,5 +1,6 @@
 package com.learningplatform.backend.article;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -28,7 +29,7 @@ class ArticleControllerTest {
 
     @Test
     void listArticlesReturnsPublishedArticles() throws Exception {
-        when(articleService.listPublishedArticles()).thenReturn(List.of(
+        when(articleService.listPublishedArticles(any())).thenReturn(List.of(
                 new ArticleSummaryDto("new-term-starts-january", "New Term Starts in January", "excerpt",
                         LocalDate.of(2026, 11, 1))));
 
@@ -40,7 +41,7 @@ class ArticleControllerTest {
 
     @Test
     void getArticleBySlugReturnsDetail() throws Exception {
-        when(articleService.getBySlug(eq("new-term-starts-january"))).thenReturn(
+        when(articleService.getBySlug(eq("new-term-starts-january"), any())).thenReturn(
                 new ArticleDetailDto("new-term-starts-january", "New Term Starts in January", "excerpt", "body",
                         LocalDate.of(2026, 11, 1)));
 
@@ -52,9 +53,19 @@ class ArticleControllerTest {
 
     @Test
     void getArticleByUnknownSlugReturnsNotFound() throws Exception {
-        when(articleService.getBySlug(anyString())).thenThrow(new NoSuchElementException("not found"));
+        when(articleService.getBySlug(anyString(), any())).thenThrow(new NoSuchElementException("not found"));
 
         mockMvc.perform(get("/api/v1/public/articles/does-not-exist"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void localeQueryParameterIsPassedToTheService() throws Exception {
+        when(articleService.listPublishedArticles(eq("de"))).thenReturn(List.of(
+                new ArticleSummaryDto("new-term-starts-january", "Neues Semester", "Kurz", LocalDate.of(2026, 11, 1))));
+
+        mockMvc.perform(get("/api/v1/public/articles").param("locale", "de"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].title").value("Neues Semester"));
     }
 }

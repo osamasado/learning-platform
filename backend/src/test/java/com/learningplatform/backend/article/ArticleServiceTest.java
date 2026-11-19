@@ -30,7 +30,7 @@ class ArticleServiceTest {
 
     @Test
     void listPublishedArticlesReturnsSeededArticles() {
-        List<ArticleSummaryDto> articles = articleService.listPublishedArticles();
+        List<ArticleSummaryDto> articles = articleService.listPublishedArticles("en");
 
         assertEquals(2, articles.size());
         assertTrue(articles.stream().anyMatch(a -> a.slug().equals("new-term-starts-january")
@@ -39,7 +39,7 @@ class ArticleServiceTest {
 
     @Test
     void getBySlugReturnsDetailWithBody() {
-        ArticleDetailDto article = articleService.getBySlug("free-trial-lesson-offer");
+        ArticleDetailDto article = articleService.getBySlug("free-trial-lesson-offer", "en");
 
         assertEquals("Book a Free Trial Lesson", article.title());
         assertTrue(article.body().contains("free, no-obligation trial lesson"));
@@ -47,6 +47,19 @@ class ArticleServiceTest {
 
     @Test
     void getBySlugWithUnknownSlugThrows() {
-        assertThrows(NoSuchElementException.class, () -> articleService.getBySlug("does-not-exist"));
+        assertThrows(NoSuchElementException.class, () -> articleService.getBySlug("does-not-exist", "en"));
+    }
+
+    @Test
+    void getBySlugServesArabicAndGermanText() {
+        assertEquals("احجز درسًا تجريبيًا مجانيًا", articleService.getBySlug("free-trial-lesson-offer", "ar").title());
+        assertEquals("Buchen Sie eine kostenlose Probestunde",
+                articleService.getBySlug("free-trial-lesson-offer", "de").title());
+    }
+
+    @Test
+    void unsupportedOrMissingLocaleFallsBackToEnglish() {
+        assertEquals("Book a Free Trial Lesson", articleService.getBySlug("free-trial-lesson-offer", "fr").title());
+        assertEquals("Book a Free Trial Lesson", articleService.getBySlug("free-trial-lesson-offer", null).title());
     }
 }

@@ -34,8 +34,9 @@ class CourseRepositoryTest {
 
         assertEquals(3, courses.size());
         assertEquals("arabic-for-beginners", courses.get(0).getSlug());
-        assertEquals(1, courses.get(0).getTranslations().size());
-        assertEquals("Arabic for Beginners", courses.get(0).getTranslations().get(0).getTitle());
+        assertEquals(3, courses.get(0).getTranslations().size());
+        assertEquals("Arabic for Beginners", courses.get(0).getTranslations().stream()
+                .filter(t -> t.getLocale().equals("en")).findFirst().orElseThrow().getTitle());
     }
 
     @Test

@@ -5,49 +5,43 @@ import java.util.NoSuchElementException;
 
 import org.springframework.stereotype.Service;
 
+import com.learningplatform.backend.common.ContentLocale;
+
 import lombok.RequiredArgsConstructor;
 
-/**
- * TODO(Phase 7 i18n, issue #8): this service only ever reads the "en"
- * translation. Once locale support lands, accept the requested locale
- * instead of hardcoding {@link #DEFAULT_LOCALE}.
- */
+/** Public articles; text is served in the requested locale, falling back to English. */
 @Service
 @RequiredArgsConstructor
 public class ArticleService {
 
-    private static final String DEFAULT_LOCALE = "en";
-
     private final ArticleRepository articleRepository;
 
-    public List<ArticleSummaryDto> listPublishedArticles() {
+    public List<ArticleSummaryDto> listPublishedArticles(String locale) {
         return articleRepository.findByStatusWithTranslations(ArticleStatus.PUBLISHED).stream()
-                .map(this::toSummaryDto)
+                .map(article -> toSummaryDto(article, locale))
                 .toList();
     }
 
-    public ArticleDetailDto getBySlug(String slug) {
+    public ArticleDetailDto getBySlug(String slug, String locale) {
         Article article = articleRepository.findBySlugAndStatusWithTranslations(slug, ArticleStatus.PUBLISHED)
                 .orElseThrow(() -> new NoSuchElementException("No article found with slug '" + slug + "'"));
-        return toDetailDto(article);
+        return toDetailDto(article, locale);
     }
 
-    private ArticleTranslation translationOf(Article article) {
-        return article.getTranslations().stream()
-                .filter(t -> t.getLocale().equals(DEFAULT_LOCALE))
-                .findFirst()
+    private ArticleTranslation translationOf(Article article, String locale) {
+        return ContentLocale.pick(article.getTranslations(), ArticleTranslation::getLocale, locale)
                 .orElseThrow(() -> new IllegalStateException(
-                        "Article '" + article.getSlug() + "' has no '" + DEFAULT_LOCALE + "' translation"));
+                        "Article '" + article.getSlug() + "' has no translations"));
     }
 
-    private ArticleSummaryDto toSummaryDto(Article article) {
-        ArticleTranslation translation = translationOf(article);
+    private ArticleSummaryDto toSummaryDto(Article article, String locale) {
+        ArticleTranslation translation = translationOf(article, locale);
         return new ArticleSummaryDto(article.getSlug(), translation.getTitle(), translation.getExcerpt(),
                 article.getPublishedOn());
     }
 
-    private ArticleDetailDto toDetailDto(Article article) {
-        ArticleTranslation translation = translationOf(article);
+    private ArticleDetailDto toDetailDto(Article article, String locale) {
+        ArticleTranslation translation = translationOf(article, locale);
         return new ArticleDetailDto(article.getSlug(), translation.getTitle(), translation.getExcerpt(),
                 translation.getBody(), article.getPublishedOn());
     }

@@ -30,7 +30,7 @@ class CourseServiceTest {
 
     @Test
     void listPublishedCoursesReturnsSeededCatalog() {
-        List<CourseSummaryDto> courses = courseService.listPublishedCourses();
+        List<CourseSummaryDto> courses = courseService.listPublishedCourses("en");
 
         assertEquals(3, courses.size());
         assertTrue(courses.stream().anyMatch(c -> c.slug().equals("arabic-for-beginners")
@@ -39,7 +39,7 @@ class CourseServiceTest {
 
     @Test
     void getBySlugReturnsDetailWithSyllabusHighlights() {
-        CourseDetailDto course = courseService.getBySlug("german-a1");
+        CourseDetailDto course = courseService.getBySlug("german-a1", "en");
 
         assertEquals("German A1 Foundations", course.title());
         assertTrue(course.syllabusHighlights().contains("Core A1 vocabulary"));
@@ -47,6 +47,20 @@ class CourseServiceTest {
 
     @Test
     void getBySlugWithUnknownSlugThrows() {
-        assertThrows(NoSuchElementException.class, () -> courseService.getBySlug("does-not-exist"));
+        assertThrows(NoSuchElementException.class, () -> courseService.getBySlug("does-not-exist", "en"));
+    }
+
+    @Test
+    void listPublishedCoursesServesArabicAndGermanTitles() {
+        assertTrue(courseService.listPublishedCourses("ar").stream()
+                .anyMatch(c -> c.slug().equals("german-a1") && c.title().equals("أساسيات الألمانية A1")));
+        assertTrue(courseService.listPublishedCourses("de").stream()
+                .anyMatch(c -> c.slug().equals("german-a1") && c.title().equals("Deutsch A1 Grundlagen")));
+    }
+
+    @Test
+    void unsupportedOrMissingLocaleFallsBackToEnglish() {
+        assertEquals("German A1 Foundations", courseService.getBySlug("german-a1", "fr").title());
+        assertEquals("German A1 Foundations", courseService.getBySlug("german-a1", null).title());
     }
 }
