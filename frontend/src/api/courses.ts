@@ -1,7 +1,9 @@
+import type { Locale } from "../i18n/locales";
 import { api } from "./client";
 import type { CourseDetail, CourseSummary } from "./types";
 
 export const coursesApi = {
-  list: () => api.get<CourseSummary[]>("/public/courses"),
-  getBySlug: (slug: string) => api.get<CourseDetail>(`/public/courses/${slug}`),
+  list: (locale: Locale) => api.get<CourseSummary[]>(`/public/courses?locale=${locale}`),
+  getBySlug: (slug: string, locale: Locale) =>
+    api.get<CourseDetail>(`/public/courses/${encodeURIComponent(slug)}?locale=${locale}`),
 };

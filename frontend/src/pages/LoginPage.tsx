@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import { useI18n } from "../i18n/useI18n";
 
 function dashboardPathForRole(role: string): string {
   if (role === "admin") return "/admin";
@@ -11,6 +12,7 @@ function dashboardPathForRole(role: string): string {
 }
 
 export function LoginPage() {
+  const { t } = useI18n();
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -33,20 +35,20 @@ export function LoginPage() {
       navigate((location.state as { from?: Location })?.from?.pathname ?? "/", { replace: true });
     } catch (err) {
       setStatus("error");
-      setErrorMessage(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setErrorMessage(err instanceof ApiError ? err.message : t("common.error"));
     }
   }
 
   return (
     <section>
-      <h1>Log in</h1>
+      <h1>{t("login.title")}</h1>
       <form onSubmit={handleSubmit} className="form">
         <div className="form-field">
-          <label htmlFor="email">Email</label>
-          <input id="email" name="email" type="email" required autoComplete="email" />
+          <label htmlFor="email">{t("form.email")}</label>
+          <input id="email" name="email" type="email" required autoComplete="email" dir="auto" />
         </div>
         <div className="form-field">
-          <label htmlFor="password">Password</label>
+          <label htmlFor="password">{t("login.password")}</label>
           <input id="password" name="password" type="password" required autoComplete="current-password" />
         </div>
         {status === "error" && (
@@ -55,7 +57,7 @@ export function LoginPage() {
           </p>
         )}
         <button type="submit" className="button button--primary" disabled={status === "submitting"}>
-          {status === "submitting" ? "Logging in…" : "Log in"}
+          {status === "submitting" ? t("login.submitting") : t("login.submit")}
         </button>
       </form>
     </section>

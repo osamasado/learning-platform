@@ -35,11 +35,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     authApi.bootstrapCsrf().then(refresh).finally(() => setLoading(false));
   }, [refresh]);
 
-  useEffect(() => {
-    document.documentElement.dir = user?.locale === "ar" ? "rtl" : "ltr";
-    document.documentElement.lang = user?.locale ?? "en";
-  }, [user]);
-
   async function login(email: string, password: string) {
     await authApi.login(email, password);
     await refresh();

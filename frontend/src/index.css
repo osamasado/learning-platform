@@ -550,3 +550,24 @@ textarea:focus-visible {
 .success-state {
   font-weight: 600;
 }
+
+.language-switcher {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-muted);
+}
+
+.language-switcher select {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+}
+
+/* Arabic script reads better with a little more line height and no letter-spacing tricks. */
+:lang(ar) body {
+  line-height: 1.8;
+}

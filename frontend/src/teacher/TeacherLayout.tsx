@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { useDocumentLocale } from "../i18n/useDocumentLocale";
 import { useTheme } from "../theme/useTheme";
 
 const navItems = [
@@ -9,6 +10,7 @@ const navItems = [
 
 export function TeacherLayout() {
   const { user, logout } = useAuth();
+  useDocumentLocale(user?.locale);
   const { theme, toggle } = useTheme();
 
   return (
