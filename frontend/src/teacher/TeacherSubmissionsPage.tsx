@@ -34,41 +34,43 @@ export function TeacherSubmissionsPage() {
       {submissions.error && <ErrorState message={submissions.error} />}
       {submissions.data?.length === 0 && <EmptyState>No submissions to show.</EmptyState>}
       {submissions.data && submissions.data.length > 0 && (
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th scope="col">Student</th>
-              <th scope="col">Attempt</th>
-              <th scope="col">Status</th>
-              <th scope="col">Score</th>
-              <th scope="col">Submitted</th>
-              <th scope="col">
-                <span className="visually-hidden">Action</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {submissions.data.map((item) => (
-              <tr key={item.attemptId}>
-                <td>
-                  {item.student.fullName} <span className="card-date">({item.student.email})</span>
-                </td>
-                <td>{item.attemptNumber}</td>
-                <td>
-                  {item.status === "graded" ? "Graded" : `Waiting (${item.pendingAnswers} to score)`}
-                </td>
-                <td>{item.score === null ? "—" : `${item.score} / ${item.maxScore}`}</td>
-                <td>{item.submittedAt ? new Date(item.submittedAt).toLocaleString() : "—"}</td>
-                <td>
-                  <Link to={`/teacher/attempts/${item.attemptId}`}>
-                    {item.status === "graded" ? "Review" : "Grade"}
-                    <span className="visually-hidden"> {item.student.fullName}&apos;s attempt</span>
-                  </Link>
-                </td>
+        <div className="table-scroll">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Student</th>
+                <th scope="col">Attempt</th>
+                <th scope="col">Status</th>
+                <th scope="col">Score</th>
+                <th scope="col">Submitted</th>
+                <th scope="col">
+                  <span className="visually-hidden">Action</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {submissions.data.map((item) => (
+                <tr key={item.attemptId}>
+                  <td>
+                    {item.student.fullName} <span className="card-date">({item.student.email})</span>
+                  </td>
+                  <td>{item.attemptNumber}</td>
+                  <td>
+                    {item.status === "graded" ? "Graded" : `Waiting (${item.pendingAnswers} to score)`}
+                  </td>
+                  <td>{item.score === null ? "—" : `${item.score} / ${item.maxScore}`}</td>
+                  <td>{item.submittedAt ? new Date(item.submittedAt).toLocaleString() : "—"}</td>
+                  <td>
+                    <Link to={`/teacher/attempts/${item.attemptId}`}>
+                      {item.status === "graded" ? "Review" : "Grade"}
+                      <span className="visually-hidden"> {item.student.fullName}&apos;s attempt</span>
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

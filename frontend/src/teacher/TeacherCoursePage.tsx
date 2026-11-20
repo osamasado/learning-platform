@@ -57,32 +57,34 @@ export function TeacherCoursePage() {
             <h2>Students</h2>
             {course.students.length === 0 && <EmptyState>No student is actively enrolled yet.</EmptyState>}
             {course.students.length > 0 && (
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Student</th>
-                    <th scope="col">Lessons completed</th>
-                    <th scope="col">Required assignments passed</th>
-                    <th scope="col">Last activity</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {course.students.map((student) => (
-                    <tr key={student.studentId}>
-                      <td>
-                        {student.fullName} <span className="card-date">({student.email})</span>
-                      </td>
-                      <td>
-                        {student.completedLessons} / {course.totalLessons} ({student.percentComplete}%)
-                      </td>
-                      <td>
-                        {student.requiredAssignmentsPassed} / {course.requiredAssignments}
-                      </td>
-                      <td>{student.lastActivityAt ? new Date(student.lastActivityAt).toLocaleString() : "—"}</td>
+              <div className="table-scroll">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Student</th>
+                      <th scope="col">Lessons completed</th>
+                      <th scope="col">Required assignments passed</th>
+                      <th scope="col">Last activity</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {course.students.map((student) => (
+                      <tr key={student.studentId}>
+                        <td>
+                          {student.fullName} <span className="card-date">({student.email})</span>
+                        </td>
+                        <td>
+                          {student.completedLessons} / {course.totalLessons} ({student.percentComplete}%)
+                        </td>
+                        <td>
+                          {student.requiredAssignmentsPassed} / {course.requiredAssignments}
+                        </td>
+                        <td>{student.lastActivityAt ? new Date(student.lastActivityAt).toLocaleString() : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </section>
 
