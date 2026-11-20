@@ -108,7 +108,25 @@ export function Layout() {
         <Outlet />
       </main>
       <footer className="site-footer">
-        <p>{t("footer.text", { year: currentYear })}</p>
+        <div className="site-footer__inner">
+          <div>
+            <Link to="/" className="brand">
+              {t("brand")}
+            </Link>
+            <p>{t("footer.about")}</p>
+          </div>
+          <nav aria-label={t("footer.links")}>
+            <h2>{t("footer.links")}</h2>
+            <ul className="site-footer__links">
+              {[...navItems, { to: "/trial", labelKey: "nav.trial" } as const].map((item) => (
+                <li key={item.to}>
+                  <Link to={item.to}>{t(item.labelKey)}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <p className="site-footer__copy">{t("footer.text", { year: currentYear })}</p>
+        </div>
       </footer>
     </div>
   );
