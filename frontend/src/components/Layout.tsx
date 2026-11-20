@@ -15,19 +15,13 @@ const navItems = [
   { to: "/contact", labelKey: "nav.contact" },
 ] as const;
 
-function prefersDark() {
-  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches;
-}
-
 export function Layout() {
   const { locale, t } = useI18n();
-  const { theme, toggle } = useTheme();
+  const { isDark, toggle } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
 
   useDocumentLocale(locale);
-
-  const isDark = theme === "dark" || (theme === "system" && prefersDark());
 
   function closeMenu() {
     setMenuOpen(false);
