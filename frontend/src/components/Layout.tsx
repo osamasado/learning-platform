@@ -1,7 +1,10 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { Menu, Moon, Sun, X } from "lucide-react";
+import { useRef, useState, type KeyboardEvent } from "react";
+import { Link, NavLink, Outlet } from "react-router-dom";
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
 import { useDocumentLocale } from "../i18n/useDocumentLocale";
 import { useI18n } from "../i18n/useI18n";
+import { useTheme } from "../theme/useTheme";
 
 const currentYear = new Date().getFullYear();
 
@@ -9,23 +12,47 @@ const navItems = [
   { to: "/", labelKey: "nav.home" },
   { to: "/courses", labelKey: "nav.courses" },
   { to: "/articles", labelKey: "nav.news" },
-  { to: "/trial", labelKey: "nav.trial" },
   { to: "/contact", labelKey: "nav.contact" },
 ] as const;
 
+function prefersDark() {
+  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
 export function Layout() {
   const { locale, t } = useI18n();
+  const { theme, toggle } = useTheme();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
 
   useDocumentLocale(locale);
 
+  const isDark = theme === "dark" || (theme === "system" && prefersDark());
+
+  function closeMenu() {
+    setMenuOpen(false);
+  }
+
+  function onHeaderKeyDown(event: KeyboardEvent) {
+    if (event.key === "Escape" && menuOpen) {
+      setMenuOpen(false);
+      menuButton.current?.focus();
+    }
+  }
+
   return (
     <div className="site">
-      <header className="site-header">
+      <header className="site-header site-header--public" onKeyDown={onHeaderKeyDown}>
         <div className="site-header__inner">
-          <NavLink to="/" className="brand">
+          <NavLink to="/" className="brand" onClick={closeMenu}>
             {t("brand")}
           </NavLink>
-          <nav aria-label={t("nav.main")}>
+
+          <nav
+            id="site-nav"
+            className={menuOpen ? "site-nav site-nav--open" : "site-nav"}
+            aria-label={t("nav.main")}
+          >
             <ul className="nav-list">
               {navItems.map((item) => (
                 <li key={item.to}>
@@ -33,14 +60,48 @@ export function Layout() {
                     to={item.to}
                     className={({ isActive }) => (isActive ? "nav-link nav-link--active" : "nav-link")}
                     end={item.to === "/"}
+                    onClick={closeMenu}
                   >
                     {t(item.labelKey)}
                   </NavLink>
                 </li>
               ))}
+              <li className="nav-list__login">
+                <NavLink to="/login" className="nav-link" onClick={closeMenu}>
+                  {t("nav.login")}
+                </NavLink>
+              </li>
             </ul>
           </nav>
-          <LanguageSwitcher />
+
+          <div className="site-header__actions">
+            <LanguageSwitcher />
+            <button
+              type="button"
+              className="icon-button"
+              onClick={toggle}
+              aria-label={t(isDark ? "theme.toLight" : "theme.toDark")}
+            >
+              {isDark ? <Sun aria-hidden="true" size={20} /> : <Moon aria-hidden="true" size={20} />}
+            </button>
+            <Link to="/login" className="button button--secondary site-header__login">
+              {t("nav.login")}
+            </Link>
+            <Link to="/trial" className="button button--primary site-header__cta" onClick={closeMenu}>
+              {t("nav.trial")}
+            </Link>
+            <button
+              ref={menuButton}
+              type="button"
+              className="icon-button site-header__menu"
+              aria-expanded={menuOpen}
+              aria-controls="site-nav"
+              aria-label={t(menuOpen ? "nav.menuClose" : "nav.menuOpen")}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {menuOpen ? <X aria-hidden="true" size={22} /> : <Menu aria-hidden="true" size={22} />}
+            </button>
+          </div>
         </div>
       </header>
       <main className="site-main">
