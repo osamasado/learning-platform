@@ -3,12 +3,15 @@ import { coursesApi } from "../api/courses";
 import { useFetch } from "../api/useFetch";
 import { ErrorState, LoadingState } from "../components/RequestState";
 import { useI18n } from "../i18n/useI18n";
+import { usePageMeta } from "../seo/usePageMeta";
 import { levelLabel } from "./levelLabel";
 
 export function CourseDetailPage() {
   const { slug = "" } = useParams<{ slug: string }>();
   const { locale, t, plural, languageName } = useI18n();
   const { data: course, error, loading } = useFetch(() => coursesApi.getBySlug(slug, locale), [slug, locale]);
+
+  usePageMeta(course ? { title: course.title, description: course.description } : error ? { title: t("courses.title"), noindex: true } : null);
 
   if (loading) return <LoadingState label={t("courses.loadingOne")} />;
   if (error) return <ErrorState message={error} />;

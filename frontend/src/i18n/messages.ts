@@ -56,6 +56,10 @@ const en = {
     "Thanks! We received your request and a teacher will reach out to schedule your free trial lesson.",
 
   "login.title": "Log in",
+  "meta.courses": "Browse our Arabic, English and German courses: levels, duration and syllabus for each.",
+  "meta.articles": "News and updates from the Learning Platform.",
+  "meta.contact": "Get in touch with the Learning Platform team. We reply by email.",
+  "meta.trial": "Request a free trial lesson and a teacher will contact you to schedule it.",
   "login.password": "Password",
   "login.submit": "Log in",
   "login.submitting": "Logging in…",
@@ -137,6 +141,10 @@ const ar: Dictionary = {
     "trial.successText": "شكرًا! استلمنا طلبك وسيتواصل معك أحد المعلمين لتحديد موعد درسك التجريبي المجاني.",
 
     "login.title": "تسجيل الدخول",
+    "meta.courses": "تصفّح دوراتنا في العربية والإنجليزية والألمانية: المستوى والمدة والمنهج لكل دورة.",
+    "meta.articles": "أخبار وتحديثات من منصة التعلّم.",
+    "meta.contact": "تواصل مع فريق منصة التعلّم. نرد عليك عبر البريد الإلكتروني.",
+    "meta.trial": "اطلب درسًا تجريبيًا مجانيًا وسيتواصل معك معلّم لتحديد الموعد.",
     "login.password": "كلمة المرور",
     "login.submit": "تسجيل الدخول",
     "login.submitting": "جارٍ تسجيل الدخول…",
@@ -210,6 +218,10 @@ const de: Dictionary = {
       "Danke! Wir haben Ihre Anfrage erhalten und eine Lehrkraft meldet sich, um Ihre kostenlose Probestunde zu vereinbaren.",
 
     "login.title": "Anmelden",
+    "meta.courses": "Entdecken Sie unsere Arabisch-, Englisch- und Deutschkurse: Niveau, Dauer und Lehrplan im Überblick.",
+    "meta.articles": "Neuigkeiten und Updates der Lernplattform.",
+    "meta.contact": "Nehmen Sie Kontakt mit dem Team der Lernplattform auf. Wir antworten per E-Mail.",
+    "meta.trial": "Fordern Sie eine kostenlose Probestunde an – eine Lehrkraft meldet sich zur Terminabsprache.",
     "login.password": "Passwort",
     "login.submit": "Anmelden",
     "login.submitting": "Anmeldung läuft …",

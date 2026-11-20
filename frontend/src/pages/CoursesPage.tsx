@@ -3,10 +3,12 @@ import { coursesApi } from "../api/courses";
 import { useFetch } from "../api/useFetch";
 import { EmptyState, ErrorState, LoadingState } from "../components/RequestState";
 import { useI18n } from "../i18n/useI18n";
+import { usePageMeta } from "../seo/usePageMeta";
 import { levelLabel } from "./levelLabel";
 
 export function CoursesPage() {
   const { locale, t, plural } = useI18n();
+  usePageMeta({ title: t("courses.title"), description: t("meta.courses") });
   const { data: courses, error, loading } = useFetch(() => coursesApi.list(locale), [locale]);
 
   if (loading) return <LoadingState label={t("courses.loading")} />;
