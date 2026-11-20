@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /teacher
+Disallow: /student
+Disallow: /login
+
+# TODO(deployment): add the absolute sitemap URL for the production domain, e.g.
+# Sitemap: https://<your-domain>/api/v1/public/sitemap.xml
