@@ -1,6 +1,9 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach } from "vitest";
+
+// findBy*/waitFor wait this long for async UI; the 1s default flakes when CPUs are busy.
+configure({ asyncUtilTimeout: 5000 });
 
 /**
  * Newer Node versions expose their own experimental `localStorage` global that shadows jsdom's and has

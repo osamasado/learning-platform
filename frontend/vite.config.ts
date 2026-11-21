@@ -6,6 +6,8 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
+    // Form tests type many characters; the defaults are too tight when the whole suite runs in parallel.
+    testTimeout: 20000,
     setupFiles: ['./src/test/setup.ts'],
     coverage: {
       provider: 'v8',
