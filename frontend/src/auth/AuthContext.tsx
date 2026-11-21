@@ -32,7 +32,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Must happen before refresh(), since login (a later mutating request) needs the
     // XSRF-TOKEN cookie this sets to already be there.
-    authApi.bootstrapCsrf().then(refresh).finally(() => setLoading(false));
+    authApi
+      .bootstrapCsrf()
+      .then(refresh)
+      .catch(() => {
+        // The session check failed for a reason other than "not signed in" (for example the API is
+        // unreachable). Leave the visitor signed out instead of leaving an unhandled rejection.
+      })
+      .finally(() => setLoading(false));
   }, [refresh]);
 
   async function login(email: string, password: string) {

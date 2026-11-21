@@ -95,61 +95,63 @@ export function AdminArticlesPage() {
       {!loading && !error && filtered.length === 0 && <EmptyState>No articles match this filter.</EmptyState>}
 
       {!loading && !error && filtered.length > 0 && (
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th scope="col">Title</th>
-              <th scope="col">Slug</th>
-              <th scope="col">Status</th>
-              <th scope="col">Date</th>
-              <th scope="col">Languages</th>
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((article) => (
-              <tr key={article.id}>
-                <td>{titleOf(article)}</td>
-                <td>{article.slug}</td>
-                <td>{article.status}</td>
-                <td>{article.publishedOn}</td>
-                <td>{article.translations.map((t) => t.locale).join(", ")}</td>
-                <td>
-                  <div className="row-actions">
-                    <button type="button" className="button button--secondary"
-                      onClick={() => { setEditing(article); setNotice(null); }}
-                      aria-label={`Edit ${article.slug}`}>Edit</button>
-                    {article.status === "draft" ? (
-                      <button type="button" className="button button--secondary"
-                        onClick={() => run(() => adminApi.updateArticle(article.id, toRequest(article, "published")),
-                          `Published “${article.slug}”.`)}
-                        aria-label={`Publish ${article.slug}`}>Publish</button>
-                    ) : (
-                      <button type="button" className="button button--secondary"
-                        onClick={() => run(() => adminApi.updateArticle(article.id, toRequest(article, "draft")),
-                          `Moved “${article.slug}” back to draft.`)}
-                        aria-label={`Unpublish ${article.slug}`}>Unpublish</button>
-                    )}
-                    {article.status === "draft" &&
-                      (confirmDeleteId === article.id ? (
-                        <>
-                          <button type="button" className="button button--primary"
-                            onClick={() => run(() => adminApi.deleteArticle(article.id), `Deleted “${article.slug}”.`)}
-                            aria-label={`Confirm delete ${article.slug}`}>Confirm delete</button>
-                          <button type="button" className="button button--secondary"
-                            onClick={() => setConfirmDeleteId(null)}>Cancel</button>
-                        </>
-                      ) : (
-                        <button type="button" className="button button--secondary"
-                          onClick={() => setConfirmDeleteId(article.id)}
-                          aria-label={`Delete ${article.slug}`}>Delete</button>
-                      ))}
-                  </div>
-                </td>
+        <div className="table-scroll">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Title</th>
+                <th scope="col">Slug</th>
+                <th scope="col">Status</th>
+                <th scope="col">Date</th>
+                <th scope="col">Languages</th>
+                <th scope="col">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {filtered.map((article) => (
+                <tr key={article.id}>
+                  <td>{titleOf(article)}</td>
+                  <td>{article.slug}</td>
+                  <td>{article.status}</td>
+                  <td>{article.publishedOn}</td>
+                  <td>{article.translations.map((t) => t.locale).join(", ")}</td>
+                  <td>
+                    <div className="row-actions">
+                      <button type="button" className="button button--secondary button--small"
+                        onClick={() => { setEditing(article); setNotice(null); }}
+                        aria-label={`Edit ${article.slug}`}>Edit</button>
+                      {article.status === "draft" ? (
+                        <button type="button" className="button button--secondary button--small"
+                          onClick={() => run(() => adminApi.updateArticle(article.id, toRequest(article, "published")),
+                            `Published “${article.slug}”.`)}
+                          aria-label={`Publish ${article.slug}`}>Publish</button>
+                      ) : (
+                        <button type="button" className="button button--secondary button--small"
+                          onClick={() => run(() => adminApi.updateArticle(article.id, toRequest(article, "draft")),
+                            `Moved “${article.slug}” back to draft.`)}
+                          aria-label={`Unpublish ${article.slug}`}>Unpublish</button>
+                      )}
+                      {article.status === "draft" &&
+                        (confirmDeleteId === article.id ? (
+                          <>
+                            <button type="button" className="button button--danger-solid button--small row-actions__danger"
+                              onClick={() => run(() => adminApi.deleteArticle(article.id), `Deleted “${article.slug}”.`)}
+                              aria-label={`Confirm delete ${article.slug}`}>Confirm delete</button>
+                            <button type="button" className="button button--secondary button--small"
+                              onClick={() => setConfirmDeleteId(null)}>Cancel</button>
+                          </>
+                        ) : (
+                          <button type="button" className="button button--danger button--small row-actions__danger"
+                            onClick={() => setConfirmDeleteId(article.id)}
+                            aria-label={`Delete ${article.slug}`}>Delete</button>
+                        ))}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

@@ -34,7 +34,8 @@ export function LoginPage() {
 
     try {
       await login(String(form.get("email") ?? ""), String(form.get("password") ?? ""));
-      navigate((location.state as { from?: Location })?.from?.pathname ?? "/", { replace: true });
+      // navigate() may return a promise; the redirect needs no follow-up, so it is explicitly ignored.
+      void navigate((location.state as { from?: Location })?.from?.pathname ?? "/", { replace: true });
     } catch (err) {
       setStatus("error");
       setErrorMessage(err instanceof ApiError ? err.message : t("common.error"));

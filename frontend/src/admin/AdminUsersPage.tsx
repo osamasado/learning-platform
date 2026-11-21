@@ -33,28 +33,30 @@ export function AdminUsersPage() {
       {!loading && !error && (!users || users.length === 0) && <EmptyState>No users match this filter.</EmptyState>}
 
       {!loading && !error && users && users.length > 0 && (
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th scope="col">Email</th>
-              <th scope="col">Full name</th>
-              <th scope="col">Role</th>
-              <th scope="col">Status</th>
-              <th scope="col">Locale</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((user) => (
-              <tr key={user.id}>
-                <td>{user.email}</td>
-                <td>{user.fullName}</td>
-                <td>{user.role}</td>
-                <td>{user.status}</td>
-                <td>{user.locale}</td>
+        <div className="table-scroll">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Email</th>
+                <th scope="col">Full name</th>
+                <th scope="col">Role</th>
+                <th scope="col">Status</th>
+                <th scope="col">Locale</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {users.map((user) => (
+                <tr key={user.id}>
+                  <td>{user.email}</td>
+                  <td>{user.fullName}</td>
+                  <td>{user.role}</td>
+                  <td>{user.status}</td>
+                  <td>{user.locale}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

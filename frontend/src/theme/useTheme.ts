@@ -12,6 +12,10 @@ function readStoredTheme(): Theme {
   return "system";
 }
 
+function prefersDark() {
+  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(readStoredTheme);
 
@@ -36,5 +40,7 @@ export function useTheme() {
     setTheme((current) => (current === "dark" ? "light" : "dark"));
   }
 
-  return { theme, toggle };
+  const isDark = theme === "dark" || (theme === "system" && prefersDark());
+
+  return { theme, isDark, toggle };
 }
