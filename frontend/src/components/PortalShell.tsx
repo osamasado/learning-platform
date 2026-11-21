@@ -50,7 +50,7 @@ export function PortalShell({ homePath, portalName, navLabel, items }: PortalShe
               {isDark ? <Sun aria-hidden="true" size={20} /> : <Moon aria-hidden="true" size={20} />}
             </button>
             <button type="button" className="button button--secondary" onClick={logout}>
-              <LogOut aria-hidden="true" size={18} />
+              <LogOut aria-hidden="true" size={18} className="icon-directional" />
               Log out
             </button>
           </div>

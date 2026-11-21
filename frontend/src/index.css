@@ -656,6 +656,7 @@ textarea:focus-visible {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  margin-inline-start: auto;
 }
 
 .portal-header__user {
@@ -1012,7 +1013,7 @@ textarea:focus-visible {
 
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
   gap: 1.25rem;
   margin: 1.5rem 0 0;
 }
