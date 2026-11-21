@@ -40,30 +40,32 @@ export function AdminEnrollmentsPage() {
       )}
 
       {!loading && !error && filteredEnrollments.length > 0 && (
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th scope="col">Course</th>
-              <th scope="col">Student</th>
-              <th scope="col">Status</th>
-              <th scope="col">Enrolled at</th>
-              <th scope="col">Activated at</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredEnrollments.map((enrollment) => (
-              <tr key={enrollment.id}>
-                <td>{enrollment.courseSlug}</td>
-                <td>
-                  {enrollment.studentFullName} ({enrollment.studentEmail})
-                </td>
-                <td>{enrollment.status}</td>
-                <td>{new Date(enrollment.enrolledAt).toLocaleString()}</td>
-                <td>{enrollment.activatedAt ? new Date(enrollment.activatedAt).toLocaleString() : "—"}</td>
+        <div className="table-scroll">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Course</th>
+                <th scope="col">Student</th>
+                <th scope="col">Status</th>
+                <th scope="col">Enrolled at</th>
+                <th scope="col">Activated at</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {filteredEnrollments.map((enrollment) => (
+                <tr key={enrollment.id}>
+                  <td>{enrollment.courseSlug}</td>
+                  <td>
+                    {enrollment.studentFullName} ({enrollment.studentEmail})
+                  </td>
+                  <td>{enrollment.status}</td>
+                  <td>{new Date(enrollment.enrolledAt).toLocaleString()}</td>
+                  <td>{enrollment.activatedAt ? new Date(enrollment.activatedAt).toLocaleString() : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

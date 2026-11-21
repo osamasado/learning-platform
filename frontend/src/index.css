@@ -28,6 +28,7 @@
   --color-success: #1f7a61;
   --color-warning: #94600f;
   --color-error: #c44747;
+  --color-error-contrast: #ffffff;
 
   --radius-button: 12px;
   --radius-input: 12px;
@@ -92,6 +93,7 @@
     --color-success: #5ccfa8;
     --color-warning: #e8b04a;
     --color-error: #f08a8a;
+    --color-error-contrast: #0c1824;
     --shadow-card: 0 4px 16px rgb(0 0 0 / 28%);
   }
 }
@@ -114,6 +116,7 @@
   --color-success: #5ccfa8;
   --color-warning: #e8b04a;
   --color-error: #f08a8a;
+  --color-error-contrast: #0c1824;
   --shadow-card: 0 4px 16px rgb(0 0 0 / 28%);
 }
 
@@ -577,7 +580,22 @@ textarea:focus-visible {
 
 .button--danger:hover:not(:disabled) {
   background: var(--color-error);
-  color: var(--color-background);
+  color: var(--color-error-contrast);
+}
+
+/* Final, irreversible step of a destructive action (for example "Confirm delete"). */
+.button--danger-solid {
+  background: var(--color-error);
+  color: var(--color-error-contrast);
+}
+
+.button--danger-solid:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+/* Keep destructive actions visually apart from the normal row actions. */
+.row-actions__danger {
+  margin-inline-start: var(--space-3);
 }
 
 /* Signed-in app shell (student, teacher, admin). */
