@@ -102,9 +102,11 @@ cd backend
 ./mvnw -q test sonar:sonar -Dsonar.host.url=http://localhost:9000 -Dsonar.token=$SONAR_TOKEN
 ```
 
-Frontend (TypeScript, via the official scanner CLI image — no local install needed):
+Frontend (TypeScript, via the official scanner CLI image — no local install needed). Generate the
+coverage report first; without `frontend/coverage/lcov.info` SonarQube reports 0% coverage:
 
 ```bash
+(cd frontend && npm run test:coverage)
 docker run --rm \
   -e SONAR_HOST_URL=http://host.docker.internal:9000 \
   -e SONAR_TOKEN=$SONAR_TOKEN \

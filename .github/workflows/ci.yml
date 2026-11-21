@@ -56,5 +56,8 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Test (with coverage)
+        run: npm run test:coverage
+
       - name: Build (type-check + bundle)
         run: npm run build
