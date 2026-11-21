@@ -58,7 +58,9 @@ Starts on `http://localhost:5173` and calls the backend at the URL in `.env.loca
 
 ```bash
 cd backend && ./mvnw test       # also requires Docker (Testcontainers)
-cd frontend && npm run build    # type-checks; no test suite yet
+cd frontend && npm test         # Vitest + Testing Library (jsdom)
+cd frontend && npm run test:coverage   # also writes frontend/coverage/lcov.info for SonarQube
+cd frontend && npm run build    # type-checks (tests are type-checked too)
 ```
 
 ### Code analysis (SonarQube)
