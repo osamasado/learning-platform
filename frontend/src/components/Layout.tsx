@@ -1,5 +1,5 @@
 import { Menu, Moon, Sun, X } from "lucide-react";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
 import { useDocumentLocale } from "../i18n/useDocumentLocale";
@@ -27,19 +27,26 @@ export function Layout() {
     setMenuOpen(false);
   }
 
-  function onHeaderKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape" && menuOpen) {
-      setMenuOpen(false);
-      menuButton.current?.focus();
+  // Escape closes the open menu and returns focus to its button. Listening on the document (only
+  // while the menu is open) keeps the key handler off the non-interactive <header>.
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuButton.current?.focus();
+      }
     }
-  }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
 
   return (
     <div className="site">
       <a href="#main-content" className="skip-link">
         {t("a11y.skipToContent")}
       </a>
-      <header className="site-header site-header--public" onKeyDown={onHeaderKeyDown}>
+      <header className="site-header site-header--public">
         <div className="site-header__inner">
           <NavLink to="/" className="brand" onClick={closeMenu}>
             {t("brand")}
