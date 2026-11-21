@@ -158,6 +158,27 @@ a {
   text-underline-offset: 0.2em;
 }
 
+.skip-link {
+  position: absolute;
+  inset-inline-start: var(--space-4);
+  top: var(--space-2);
+  z-index: 100;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-button);
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+  font-weight: 600;
+  transform: translateY(-300%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.site-main:focus {
+  outline: none;
+}
+
 .site {
   display: flex;
   min-height: 100vh;
@@ -981,13 +1002,6 @@ textarea:focus-visible {
 }
 
 .empty-state {
-  color: var(--color-muted);
-}
-
-.admin-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
   color: var(--color-muted);
 }
 

@@ -36,6 +36,9 @@ export function Layout() {
 
   return (
     <div className="site">
+      <a href="#main-content" className="skip-link">
+        {t("a11y.skipToContent")}
+      </a>
       <header className="site-header site-header--public" onKeyDown={onHeaderKeyDown}>
         <div className="site-header__inner">
           <NavLink to="/" className="brand" onClick={closeMenu}>
@@ -98,7 +101,7 @@ export function Layout() {
           </div>
         </div>
       </header>
-      <main className="site-main">
+      <main id="main-content" className="site-main" tabIndex={-1}>
         <Outlet />
       </main>
       <footer className="site-footer">

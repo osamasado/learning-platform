@@ -25,6 +25,9 @@ export function PortalShell({ homePath, portalName, navLabel, items }: PortalShe
 
   return (
     <div className="site">
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
       <header className="portal-header">
         <div className="portal-header__inner">
           <NavLink to={homePath} className="brand portal-header__brand">
@@ -71,7 +74,7 @@ export function PortalShell({ homePath, portalName, navLabel, items }: PortalShe
           </nav>
         </div>
       </header>
-      <main className="site-main">
+      <main id="main-content" className="site-main" tabIndex={-1}>
         <Outlet />
       </main>
     </div>
