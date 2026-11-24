@@ -400,6 +400,70 @@ export interface AdminTrialBooking {
   createdAt: string;
 }
 
+export interface NotificationTypeSetting {
+  type: string;
+  label: string;
+  audience: string;
+  enabled: boolean;
+}
+
+export interface NotificationSettings {
+  sender: string;
+  workerEnabled: boolean;
+  maxAttempts: number;
+  staffAddress: string;
+  fromAddress: string;
+  fromName: string;
+  smtp: { host: string; port: number; username: string; passwordSet: boolean; auth: boolean; startTls: boolean };
+  types: NotificationTypeSetting[];
+  encryptionConfigured: boolean;
+  deliveryBlockedReason: string | null;
+}
+
+export interface SaveNotificationSettingsRequest {
+  sender: string;
+  workerEnabled: boolean;
+  maxAttempts: number;
+  staffAddress: string;
+  fromAddress: string;
+  fromName: string;
+  smtp: {
+    host: string;
+    port: number;
+    username: string;
+    /** Null keeps the saved password. */
+    password: string | null;
+    clearPassword: boolean;
+    auth: boolean;
+    startTls: boolean;
+  };
+  typeEnabled: Record<string, boolean>;
+}
+
+export interface NotificationTemplatePlaceholder {
+  name: string;
+  description: string;
+  sample: string;
+}
+
+export interface NotificationTemplate {
+  type: string;
+  label: string;
+  audience: string;
+  locale: string;
+  subject: string;
+  body: string;
+  custom: boolean;
+  defaultSubject: string;
+  defaultBody: string;
+  placeholders: NotificationTemplatePlaceholder[];
+}
+
+export interface TestEmailResult {
+  ok: boolean;
+  message: string;
+}
+
 export interface AdminEnrollment {
   id: string;
   courseId: string;

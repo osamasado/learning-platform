@@ -1396,3 +1396,71 @@ textarea:focus-visible {
   letter-spacing: 0;
   line-height: 1.4;
 }
+
+/* Admin settings (#103) */
+.settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 1.5rem 0 1rem;
+  border-bottom: 1px solid var(--color-border-strong);
+}
+
+.settings-tabs [role="tab"] {
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--radius-input) var(--radius-input) 0 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-tabs [role="tab"][aria-selected="true"] {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+  margin-bottom: -1px;
+}
+
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 40rem;
+}
+
+.settings-panel[hidden],
+.settings-form[hidden] {
+  display: none;
+}
+
+.settings-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.settings-list {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.settings-pickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.settings-preview pre {
+  white-space: pre-wrap;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-input);
+  background: var(--color-surface-muted);
+  font: inherit;
+}

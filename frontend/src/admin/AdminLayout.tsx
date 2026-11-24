@@ -8,6 +8,7 @@ const items = [
   { to: "/admin/enrollments", label: "Enrollments" },
   { to: "/admin/trial-bookings", label: "Trial requests" },
   { to: "/admin/calendar", label: "Calendar" },
+  { to: "/admin/settings", label: "Settings" },
 ];
 
 export function AdminLayout() {

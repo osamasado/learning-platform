@@ -38,12 +38,24 @@ Starts on `http://localhost:8080`. Health check: `GET /actuator/health`.
 API documentation (springdoc): Swagger UI at `http://localhost:8080/swagger-ui.html`, OpenAPI JSON at
 `/v3/api-docs`. Both are switched off in the `prod` profile.
 
-Notifications (trial requests, password reset, reminders, ...) are queued in the `notifications` table and sent
-by a background worker every 30 seconds. Locally it only logs each message (`app.notifications.sender=log`);
-nothing is emailed. For real email set `app.notifications.sender=smtp` with `spring.mail.host`/`port`/`username`/
-`password` and `app.notifications.from-address` and `staff-address`. The `prod` profile requires these as
-environment variables (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`,
-`APP_NOTIFICATIONS_FROM_ADDRESS`, `APP_NOTIFICATIONS_STAFF_ADDRESS`).
+Notifications (trial requests, contact messages, lesson cancellations, makeups and reminders) are queued in the
+`notifications` table and sent by a background worker every 30 seconds. Locally it only logs each message
+(`app.notifications.sender=log`); nothing is emailed.
+
+Admins configure email in the portal under **Settings** (`/admin/settings`): the SMTP server, the sender and staff
+addresses, how delivery behaves, which notification types are sent, and the subject and text of each email in
+English, Arabic and German (with placeholders such as `{{fullName}}`), plus a "send test email" button. Saved
+values replace the property defaults below, take effect without a restart, and are recorded in the audit table.
+The SMTP password is stored encrypted (AES-256-GCM) and is never returned by the API; it needs
+`APP_SETTINGS_ENCRYPTION_KEY` (32 random bytes, base64; the `dev` profile has a throwaway key, the `prod` profile
+requires one). Without any saved settings the properties apply: `app.notifications.sender`, `staff-address`,
+`from-address`, `from-name` and `spring.mail.*` (in `prod` from `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`,
+`SMTP_PASSWORD`, `APP_NOTIFICATIONS_FROM_ADDRESS`, `APP_NOTIFICATIONS_STAFF_ADDRESS`, all optional). While SMTP is
+selected but not configured, notifications simply stay pending.
+
+To try real SMTP locally without sending anything to the outside, run a mail catcher such as Mailpit
+(`docker run -d --name mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit`), set host `localhost` and port `1025` on
+the Settings page, and read the mails at `http://localhost:8025`.
 
 With the `dev` profile the first start also creates sample data (see `DevDataSeeder`): log in with
 `admin@learning.test`, `teacher@learning.test`, `student@learning.test` or `student2@learning.test`.
