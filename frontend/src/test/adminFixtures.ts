@@ -1,4 +1,12 @@
-import type { AdminArticle, AdminCourse, AdminEnrollment, AdminTrialBooking, AdminUser } from "../api/types";
+import type {
+  AdminArticle,
+  AdminCourse,
+  AdminEnrollment,
+  AdminTrialBooking,
+  AdminUser,
+  NotificationSettings,
+  NotificationTemplate,
+} from "../api/types";
 
 const timestamps = { createdAt: "2026-11-01T10:00:00Z", updatedAt: "2026-11-02T10:00:00Z" };
 
@@ -52,6 +60,44 @@ export function adminTrialBooking(overrides: Partial<AdminTrialBooking> = {}): A
     message: "Weekday evenings, please.",
     status: "new",
     createdAt: "2026-11-20T09:30:00Z",
+    ...overrides,
+  };
+}
+
+export function notificationSettings(overrides: Partial<NotificationSettings> = {}): NotificationSettings {
+  return {
+    sender: "log",
+    workerEnabled: true,
+    maxAttempts: 5,
+    staffAddress: "staff@school.test",
+    fromAddress: "noreply@school.test",
+    fromName: "Language School",
+    smtp: { host: "smtp.school.test", port: 587, username: "mailer", passwordSet: false, auth: true, startTls: true },
+    types: [
+      { type: "trial_booking", label: "Trial lesson request", audience: "Staff", enabled: true },
+      { type: "lesson_reminder", label: "Lesson reminder", audience: "Students and teachers", enabled: true },
+    ],
+    encryptionConfigured: true,
+    deliveryBlockedReason: null,
+    ...overrides,
+  };
+}
+
+export function notificationTemplate(overrides: Partial<NotificationTemplate> = {}): NotificationTemplate {
+  return {
+    type: "trial_booking",
+    label: "Trial lesson request",
+    audience: "Staff",
+    locale: "en",
+    subject: "New trial lesson request: {{courseSlug}}",
+    body: "Name: {{fullName}}\nCourse: {{courseSlug}}",
+    custom: false,
+    defaultSubject: "New trial lesson request: {{courseSlug}}",
+    defaultBody: "Name: {{fullName}}\nCourse: {{courseSlug}}",
+    placeholders: [
+      { name: "fullName", description: "Name of the visitor", sample: "Tina Trial" },
+      { name: "courseSlug", description: "Course the visitor is interested in", sample: "german-a1" },
+    ],
     ...overrides,
   };
 }

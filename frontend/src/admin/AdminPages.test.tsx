@@ -42,7 +42,7 @@ describe("AdminLayout", () => {
 
     expect(screen.getByText("Admin", { selector: ".portal-header__portal" })).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Admin navigation" });
-    for (const name of ["Dashboard", "Users", "Courses", "Articles", "Enrollments", "Calendar"]) {
+    for (const name of ["Dashboard", "Users", "Courses", "Articles", "Enrollments", "Trial requests", "Calendar", "Settings"]) {
       expect(within(nav).getByRole("link", { name })).toBeInTheDocument();
     }
     expect(within(nav).getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");

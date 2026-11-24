@@ -56,6 +56,28 @@ const cases: Case[] = [
   ["admin.deleteArticle", () => adminApi.deleteArticle("a1"), "delete", "/admin/articles/a1"],
   ["admin.listEnrollments", () => adminApi.listEnrollments(), "get", "/admin/enrollments"],
   ["admin.listTrialBookings", () => adminApi.listTrialBookings(), "get", "/admin/trial-bookings"],
+  ["admin.getNotificationSettings", () => adminApi.getNotificationSettings(), "get", "/admin/settings/notifications"],
+  ["admin.listNotificationTemplates", () => adminApi.listNotificationTemplates(), "get", "/admin/settings/notification-templates"],
+  [
+    "admin.sendTestEmail",
+    () => adminApi.sendTestEmail("me@example.com"),
+    "post",
+    "/admin/settings/notifications/test-email",
+    { to: "me@example.com" },
+  ],
+  [
+    "admin.saveNotificationTemplate",
+    () => adminApi.saveNotificationTemplate("trial_booking", "de", { subject: "S", body: "B" }),
+    "put",
+    "/admin/settings/notification-templates/trial_booking/de",
+    { subject: "S", body: "B" },
+  ],
+  [
+    "admin.resetNotificationTemplate",
+    () => adminApi.resetNotificationTemplate("trial_booking", "de"),
+    "delete",
+    "/admin/settings/notification-templates/trial_booking/de",
+  ],
   [
     "admin.listCalendarLessons",
     () => adminApi.listCalendarLessons("2026-11-01T00:00:00Z", "2026-12-01T00:00:00Z"),

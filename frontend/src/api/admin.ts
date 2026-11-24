@@ -5,6 +5,10 @@ import type {
   AdminEnrollment,
   AdminTrialBooking,
   AdminUser,
+  NotificationSettings,
+  NotificationTemplate,
+  SaveNotificationSettingsRequest,
+  TestEmailResult,
   CalendarLesson,
   SaveArticleRequest,
   SaveCourseRequest,
@@ -21,6 +25,15 @@ export const adminApi = {
   updateArticle: (id: string, body: SaveArticleRequest) => api.patch<AdminArticle>(`/admin/articles/${id}`, body),
   deleteArticle: (id: string) => api.delete<void>(`/admin/articles/${id}`),
   listEnrollments: () => api.get<AdminEnrollment[]>("/admin/enrollments"),
+  getNotificationSettings: () => api.get<NotificationSettings>("/admin/settings/notifications"),
+  saveNotificationSettings: (body: SaveNotificationSettingsRequest) =>
+    api.put<NotificationSettings>("/admin/settings/notifications", body),
+  sendTestEmail: (to: string) => api.post<TestEmailResult>("/admin/settings/notifications/test-email", { to }),
+  listNotificationTemplates: () => api.get<NotificationTemplate[]>("/admin/settings/notification-templates"),
+  saveNotificationTemplate: (type: string, locale: string, body: { subject: string; body: string }) =>
+    api.put<NotificationTemplate>(`/admin/settings/notification-templates/${type}/${locale}`, body),
+  resetNotificationTemplate: (type: string, locale: string) =>
+    api.delete<NotificationTemplate>(`/admin/settings/notification-templates/${type}/${locale}`),
   listTrialBookings: () => api.get<AdminTrialBooking[]>("/admin/trial-bookings"),
   updateTrialBookingStatus: (id: string, status: string) =>
     api.patch<AdminTrialBooking>(`/admin/trial-bookings/${id}`, { status }),

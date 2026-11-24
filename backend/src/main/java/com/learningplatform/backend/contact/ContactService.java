@@ -1,5 +1,7 @@
 package com.learningplatform.backend.contact;
 
+import java.util.Map;
+
 import org.springframework.stereotype.Service;
 
 import com.learningplatform.backend.notification.NotificationService;
@@ -21,10 +23,9 @@ public class ContactService {
     private final NotificationService notificationService;
 
     public void submitContact(ContactRequest request) {
-        String subject = "New contact message from " + request.fullName();
-        String body = "Full name: " + request.fullName() + "\n"
-                + "Email: " + request.email() + "\n"
-                + "Message: " + request.message();
-        notificationService.enqueue(NotificationType.CONTACT_MESSAGE, request.email(), subject, body);
+        notificationService.enqueueStaff(NotificationType.CONTACT_MESSAGE, request.email(), Map.of(
+                "fullName", request.fullName(),
+                "email", request.email(),
+                "message", request.message()));
     }
 }

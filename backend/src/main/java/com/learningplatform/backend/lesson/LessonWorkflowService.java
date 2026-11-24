@@ -2,6 +2,7 @@ package com.learningplatform.backend.lesson;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
@@ -72,10 +73,10 @@ public class LessonWorkflowService {
                 "Cancelled lesson " + lesson.getSequenceNumber() + " '" + lesson.getTitle() + "' of course "
                         + lesson.getCourse().getSlug() + ". Reason: " + reason);
 
-        notifyStudents(lesson, NotificationType.LESSON_CANCELLED, "cancelled:" + lessonId,
-                "Lesson cancelled: " + lesson.getTitle(),
-                "Your lesson '" + lesson.getTitle() + "' (" + lesson.getCourse().getSlug()
-                        + ") has been cancelled. Reason: " + reason);
+        notifyStudents(lesson, NotificationType.LESSON_CANCELLED, "cancelled:" + lessonId, Map.of(
+                "lessonTitle", lesson.getTitle(),
+                "courseSlug", lesson.getCourse().getSlug(),
+                "reason", reason));
 
         return lessonService.getLesson(lessonId);
     }
@@ -134,21 +135,23 @@ public class LessonWorkflowService {
                 "Scheduled makeup for cancelled lesson " + cancelledLessonId + " starting at "
                         + request.startsAt() + ".");
 
-        notifyStudents(makeup, NotificationType.LESSON_MAKEUP_SCHEDULED, "makeup:" + makeup.getId(),
-                "Makeup lesson scheduled: " + makeup.getTitle(),
-                "A makeup for the cancelled lesson '" + original.getTitle() + "' (" + original.getCourse().getSlug()
-                        + ") is scheduled for " + request.startsAt() + ".");
+        notifyStudents(makeup, NotificationType.LESSON_MAKEUP_SCHEDULED, "makeup:" + makeup.getId(), Map.of(
+                "lessonTitle", makeup.getTitle(),
+                "originalLessonTitle", original.getTitle(),
+                "courseSlug", original.getCourse().getSlug(),
+                "startsAt", String.valueOf(request.startsAt())));
 
         return lessonService.getLesson(makeup.getId());
     }
 
     /** One notification per actively enrolled student; the dedup key makes repeats a no-op. */
-    private void notifyStudents(Lesson lesson, String type, String keyPrefix, String subject, String body) {
+    private void notifyStudents(Lesson lesson, String type, String keyPrefix, Map<String, String> values) {
         List<Enrollment> enrollments = enrollmentRepository.findByCourseIdWithDetails(lesson.getCourse().getId());
         for (Enrollment enrollment : enrollments) {
             if (EnrollmentStatus.ACTIVE.equals(enrollment.getStatus())) {
                 String email = enrollment.getStudent().getEmail();
-                notificationService.enqueueOnce(type, email, subject, body, keyPrefix + ":" + email);
+                notificationService.enqueueOnceFromTemplate(type, email, enrollment.getStudent().getLocale(), values,
+                        keyPrefix + ":" + email);
             }
         }
     }

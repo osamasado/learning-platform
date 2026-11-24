@@ -21,10 +21,18 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.learningplatform.backend.TestcontainersConfiguration;
+import com.learningplatform.backend.security.Role;
+import com.learningplatform.backend.security.TestUsers;
+import com.learningplatform.backend.security.User;
+import com.learningplatform.backend.security.UserRepository;
+import com.learningplatform.backend.security.UserStatus;
 
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 @TestPropertySource(properties = {
+        "app.notifications.enabled=true",
+        // The background timer must not fire during the tests; they call the service directly.
+        "app.notifications.poll-interval-ms=3600000",
         "app.notifications.staff-address=staff@school.test",
         "app.notifications.max-attempts=3"
 })
@@ -37,8 +45,23 @@ class NotificationDeliveryServiceTest {
     @Autowired
     private NotificationRepository notificationRepository;
 
+    @Autowired
+    private NotificationSettingsService settingsService;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    // The concrete type, so it replaces the one NotificationSender bean the admin controller also needs.
     @MockitoBean
-    private NotificationSender sender;
+    private ConfiguredNotificationSender sender;
+
+    private void saveSettings(String senderName, boolean workerEnabled, int maxAttempts, String host, String from) {
+        User admin = userRepository.findByEmail("delivery-admin@example.com").orElseGet(() -> userRepository.save(
+                TestUsers.build("delivery-admin@example.com", "hash", Role.ADMIN, UserStatus.ACTIVE)));
+        settingsService.update(admin, new UpdateNotificationSettingsRequest(senderName, workerEnabled, maxAttempts,
+                "saved-staff@school.test", from, "", new UpdateNotificationSettingsRequest.Smtp(host, 587, "", null,
+                        false, false, false), java.util.Map.of()));
+    }
 
     @BeforeEach
     void resetSender() {
@@ -149,5 +172,45 @@ class NotificationDeliveryServiceTest {
                 .isEqualTo(NotificationStatus.PENDING);
         assertThat(notificationRepository.findById(good.getId()).orElseThrow().getStatus())
                 .isEqualTo(NotificationStatus.SENT);
+    }
+
+    @Test
+    void aSwitchedOffWorkerSendsNothing() {
+        pending("student@example.com", null, "Hello", Instant.now());
+        saveSettings("log", false, 3, "", "");
+
+        assertThat(deliveryService.deliverPending()).isZero();
+
+        verify(sender, never()).send(any(), any(), any(), any());
+    }
+
+    @Test
+    void whileSmtpIsNotConfiguredNotificationsStayPendingWithoutUsingUpAttempts() {
+        Notification notification = pending("student@example.com", null, "Hello", Instant.now());
+        saveSettings("smtp", true, 3, "", "");
+
+        assertThat(deliveryService.deliverPending()).isZero();
+
+        verify(sender, never()).send(any(), any(), any(), any());
+        Notification saved = notificationRepository.findById(notification.getId()).orElseThrow();
+        assertThat(saved.getStatus()).isEqualTo(NotificationStatus.PENDING);
+        assertThat(saved.getAttempts()).isZero();
+
+        saveSettings("smtp", true, 3, "smtp.school.test", "noreply@school.test");
+        assertThat(deliveryService.deliverPending()).isEqualTo(1);
+    }
+
+    @Test
+    void savedSettingsWinOverThePropertiesForTheStaffAddressAndAttemptLimit() {
+        Notification notification = pending("staff", "visitor@example.com", "Trial", Instant.now());
+        saveSettings("log", true, 1, "", "");
+        doThrow(new IllegalStateException("down")).when(sender).send(any(), any(), any(), any());
+
+        deliveryService.deliverPending();
+
+        verify(sender).send(eq("saved-staff@school.test"), eq("visitor@example.com"), eq("Trial"), any());
+        Notification saved = notificationRepository.findById(notification.getId()).orElseThrow();
+        assertThat(saved.getStatus()).isEqualTo(NotificationStatus.FAILED);
+        assertThat(saved.getAttempts()).isEqualTo(1);
     }
 }

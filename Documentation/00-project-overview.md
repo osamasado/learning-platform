@@ -93,10 +93,12 @@ Each of these is written up individually in `Documentation/tasks/`.
 - **No CMS admin UI.** Articles and courses can't be edited through the product — only through Flyway
   migrations.
 - **Email delivery is built but unverified against a real mail server.** Trial bookings, contact
-  messages and other events are queued in the `notifications` table, and a worker (`NotificationDeliveryService`,
-  issue #101) sends the `pending` rows. By default (`app.notifications.sender=log`) it only logs them; the
-  `smtp` sender needs `spring.mail.*` and `app.notifications.*` settings (see `application-prod.properties`)
-  and has never been run against a real SMTP server. Templates are not localized yet.
+  messages and lesson events are queued in the `notifications` table, and a worker (`NotificationDeliveryService`,
+  issue #101) sends the `pending` rows. By default (`app.notifications.sender=log`) it only logs them. Admins
+  manage the SMTP server, addresses, delivery options and the email texts (en/ar/de) on the Settings page
+  (issue #103); the SMTP path has only been exercised against a local Mailpit, never a real SMTP server. Password
+  reset and account activation do not queue any email yet (their tokens are issued but not sent). The worker
+  assumes a single application instance.
 - **No Arabic/German translations yet** — the demo is English-only; the `course_translations`/
   `article_translations` tables exist and are populated, but the service layer hardcodes reading the
   `"en"` row only (issue #8).
