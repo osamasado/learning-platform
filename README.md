@@ -35,6 +35,9 @@ cd backend
 
 Starts on `http://localhost:8080`. Health check: `GET /actuator/health`.
 
+API documentation (springdoc): Swagger UI at `http://localhost:8080/swagger-ui.html`, OpenAPI JSON at
+`/v3/api-docs`. Both are switched off in the `prod` profile.
+
 With the `dev` profile the first start also creates sample data (see `DevDataSeeder`): log in with
 `admin@learning.test`, `teacher@learning.test`, `student@learning.test` or `student2@learning.test`.
 The password is `app.dev-seed.password` in `backend/src/main/resources/application-dev.properties`

@@ -66,6 +66,23 @@ class SecurityConfigTest {
     }
 
     @Test
+    void openApiDocumentIsAccessibleWithoutAuthentication() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.openapi").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/public/courses']").exists());
+    }
+
+    @Test
+    void swaggerUiIsAccessibleWithoutAuthentication() throws Exception {
+        // Redirects to /swagger-ui/index.html; a 401 would mean the route is still guarded.
+        mockMvc.perform(get("/swagger-ui.html"))
+                .andExpect(status().is3xxRedirection());
+        mockMvc.perform(get("/swagger-ui/index.html"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void protectedRouteRejectsAnonymousRequestWithProblemDetail() throws Exception {
         mockMvc.perform(get("/api/v1/admin/does-not-exist-yet"))
                 .andExpect(status().isUnauthorized())

@@ -51,6 +51,11 @@ public class SecurityConfig {
                         .requestMatchers(CorsUtils::isPreFlightRequest).permitAll()
                         .requestMatchers("/api/v1/public/**", "/api/v1/auth/**", "/actuator/health")
                         .permitAll()
+                        // API docs (#13): read-only GETs. The prod profile disables springdoc, so
+                        // these routes do not exist there (404) rather than being open.
+                        .requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html",
+                                "/swagger-ui/**")
+                        .permitAll()
                         // Signed media download: the URL signature and expiry are the credential
                         // (see MediaController). Only GET, and only this exact shape; issuing a
                         // signed URL (POST /media/{id}/signed-url) stays authenticated.
