@@ -389,6 +389,17 @@ export interface GradeRequest {
   feedback?: string;
 }
 
+export interface AdminTrialBooking {
+  id: string;
+  courseId: string;
+  courseSlug: string;
+  fullName: string;
+  email: string;
+  message: string | null;
+  status: string;
+  createdAt: string;
+}
+
 export interface AdminEnrollment {
   id: string;
   courseId: string;

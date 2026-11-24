@@ -3,6 +3,7 @@ import type {
   AdminArticle,
   AdminCourse,
   AdminEnrollment,
+  AdminTrialBooking,
   AdminUser,
   CalendarLesson,
   SaveArticleRequest,
@@ -20,6 +21,9 @@ export const adminApi = {
   updateArticle: (id: string, body: SaveArticleRequest) => api.patch<AdminArticle>(`/admin/articles/${id}`, body),
   deleteArticle: (id: string) => api.delete<void>(`/admin/articles/${id}`),
   listEnrollments: () => api.get<AdminEnrollment[]>("/admin/enrollments"),
+  listTrialBookings: () => api.get<AdminTrialBooking[]>("/admin/trial-bookings"),
+  updateTrialBookingStatus: (id: string, status: string) =>
+    api.patch<AdminTrialBooking>(`/admin/trial-bookings/${id}`, { status }),
   listCalendarLessons: (from: string, to: string, courseId?: string) =>
     api.get<CalendarLesson[]>(
       `/admin/lessons/calendar?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${
