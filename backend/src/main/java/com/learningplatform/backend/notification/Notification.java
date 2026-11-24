@@ -13,11 +13,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * An outbound notification waiting to be delivered. TODO(Phase 8, issue
- * #12-adjacent): add the worker that actually sends 'pending' rows (email,
- * most likely) and marks them 'sent'/'failed' with retry/dedup logic. Until
- * then, rows just sit here as an auditable record of what staff should have
- * been told about.
+ * An outbound notification. {@link NotificationDeliveryService} sends 'pending' rows and marks them
+ * 'sent', or 'failed' once {@code attempts} reaches the configured limit.
  */
 @Entity
 @Table(name = "notifications")
@@ -57,4 +54,12 @@ public class Notification {
 
     @Column(name = "sent_at")
     private Instant sentAt;
+
+    /** How many times delivery has been tried. */
+    @Column(nullable = false)
+    private int attempts;
+
+    /** Message of the most recent delivery failure; cleared on success. */
+    @Column(name = "last_error")
+    private String lastError;
 }

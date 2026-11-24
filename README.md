@@ -38,6 +38,13 @@ Starts on `http://localhost:8080`. Health check: `GET /actuator/health`.
 API documentation (springdoc): Swagger UI at `http://localhost:8080/swagger-ui.html`, OpenAPI JSON at
 `/v3/api-docs`. Both are switched off in the `prod` profile.
 
+Notifications (trial requests, password reset, reminders, ...) are queued in the `notifications` table and sent
+by a background worker every 30 seconds. Locally it only logs each message (`app.notifications.sender=log`);
+nothing is emailed. For real email set `app.notifications.sender=smtp` with `spring.mail.host`/`port`/`username`/
+`password` and `app.notifications.from-address` and `staff-address`. The `prod` profile requires these as
+environment variables (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`,
+`APP_NOTIFICATIONS_FROM_ADDRESS`, `APP_NOTIFICATIONS_STAFF_ADDRESS`).
+
 With the `dev` profile the first start also creates sample data (see `DevDataSeeder`): log in with
 `admin@learning.test`, `teacher@learning.test`, `student@learning.test` or `student2@learning.test`.
 The password is `app.dev-seed.password` in `backend/src/main/resources/application-dev.properties`
