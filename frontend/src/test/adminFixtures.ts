@@ -1,4 +1,4 @@
-import type { AdminArticle, AdminCourse, AdminEnrollment, AdminUser } from "../api/types";
+import type { AdminArticle, AdminCourse, AdminEnrollment, AdminTrialBooking, AdminUser } from "../api/types";
 
 const timestamps = { createdAt: "2026-11-01T10:00:00Z", updatedAt: "2026-11-02T10:00:00Z" };
 
@@ -38,6 +38,20 @@ export function adminArticle(overrides: Partial<AdminArticle> = {}): AdminArticl
     publishedOn: "2026-11-12",
     translations: [{ locale: "en", title: "New term", excerpt: "Enrolment open.", body: "Details." }],
     ...timestamps,
+    ...overrides,
+  };
+}
+
+export function adminTrialBooking(overrides: Partial<AdminTrialBooking> = {}): AdminTrialBooking {
+  return {
+    id: "t1",
+    courseId: "c1",
+    courseSlug: "german-a1",
+    fullName: "Tina Trial",
+    email: "tina@example.test",
+    message: "Weekday evenings, please.",
+    status: "new",
+    createdAt: "2026-11-20T09:30:00Z",
     ...overrides,
   };
 }

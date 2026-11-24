@@ -6,6 +6,7 @@ const items = [
   { to: "/admin/courses", label: "Courses" },
   { to: "/admin/articles", label: "Articles" },
   { to: "/admin/enrollments", label: "Enrollments" },
+  { to: "/admin/trial-bookings", label: "Trial requests" },
   { to: "/admin/calendar", label: "Calendar" },
 ];
 

@@ -4,6 +4,7 @@ import { AdminCalendarPage } from "./admin/AdminCalendarPage";
 import { AdminCoursesPage } from "./admin/AdminCoursesPage";
 import { AdminDashboardPage } from "./admin/AdminDashboardPage";
 import { AdminEnrollmentsPage } from "./admin/AdminEnrollmentsPage";
+import { AdminTrialBookingsPage } from "./admin/AdminTrialBookingsPage";
 import { AdminLayout } from "./admin/AdminLayout";
 import { AdminUsersPage } from "./admin/AdminUsersPage";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
@@ -49,6 +50,7 @@ export function App() {
           <Route path="courses" element={<AdminCoursesPage />} />
           <Route path="articles" element={<AdminArticlesPage />} />
           <Route path="enrollments" element={<AdminEnrollmentsPage />} />
+          <Route path="trial-bookings" element={<AdminTrialBookingsPage />} />
           <Route path="calendar" element={<AdminCalendarPage />} />
         </Route>
       </Route>

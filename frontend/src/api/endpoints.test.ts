@@ -55,6 +55,7 @@ const cases: Case[] = [
   ["admin.listArticles", () => adminApi.listArticles(), "get", "/admin/articles"],
   ["admin.deleteArticle", () => adminApi.deleteArticle("a1"), "delete", "/admin/articles/a1"],
   ["admin.listEnrollments", () => adminApi.listEnrollments(), "get", "/admin/enrollments"],
+  ["admin.listTrialBookings", () => adminApi.listTrialBookings(), "get", "/admin/trial-bookings"],
   [
     "admin.listCalendarLessons",
     () => adminApi.listCalendarLessons("2026-11-01T00:00:00Z", "2026-12-01T00:00:00Z"),
@@ -129,11 +130,13 @@ describe("API endpoints", () => {
     adminApi.updateCourse("c1", course);
     adminApi.createArticle(article);
     adminApi.updateArticle("a1", article);
+    adminApi.updateTrialBookingStatus("t1", "contacted");
 
     expect(api.post).toHaveBeenCalledWith("/admin/courses", course);
     expect(api.patch).toHaveBeenCalledWith("/admin/courses/c1", course);
     expect(api.post).toHaveBeenCalledWith("/admin/articles", article);
     expect(api.patch).toHaveBeenCalledWith("/admin/articles/a1", article);
+    expect(api.patch).toHaveBeenCalledWith("/admin/trial-bookings/t1", { status: "contacted" });
   });
 
   it("uploads answer files as multipart form data", () => {
