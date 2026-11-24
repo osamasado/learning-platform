@@ -2,9 +2,9 @@ package com.learningplatform.backend.reminder;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -90,24 +90,26 @@ public class LessonReminderService {
                 || !lesson.getStartsAt().isAfter(now) || lesson.getStartsAt().isAfter(now.plus(leadTime))) {
             return 0;
         }
-        Set<String> recipients = new LinkedHashSet<>();
+        Map<String, String> recipients = new LinkedHashMap<>();
         for (CourseTeacher assignment : courseTeacherRepository.findByCourseId(lesson.getCourse().getId())) {
-            recipients.add(assignment.getTeacher().getEmail());
+            recipients.put(assignment.getTeacher().getEmail(), assignment.getTeacher().getLocale());
         }
         for (Enrollment enrollment : enrollmentRepository.findByCourseIdWithDetails(lesson.getCourse().getId())) {
             if (EnrollmentStatus.ACTIVE.equals(enrollment.getStatus())) {
-                recipients.add(enrollment.getStudent().getEmail());
+                recipients.put(enrollment.getStudent().getEmail(), enrollment.getStudent().getLocale());
             }
         }
-        String subject = "Lesson reminder: " + lesson.getTitle();
-        String body = "Your lesson '" + lesson.getTitle() + "' (" + lesson.getCourse().getSlug()
-                + ") starts at " + lesson.getStartsAt() + " (UTC)."
-                + (lesson.getMeetingUrl() == null ? "" : " Join: " + lesson.getMeetingUrl());
+        Map<String, String> values = Map.of(
+                "lessonTitle", lesson.getTitle(),
+                "courseSlug", lesson.getCourse().getSlug(),
+                "startsAt", String.valueOf(lesson.getStartsAt()),
+                "joinLine", lesson.getMeetingUrl() == null ? "" : " Join: " + lesson.getMeetingUrl());
         String keyPrefix = "reminder:" + lesson.getId() + ":" + lesson.getStartsAt().getEpochSecond() + ":";
         int created = 0;
-        for (String email : recipients) {
-            if (notificationService.enqueueOnce(NotificationType.LESSON_REMINDER, email, subject, body,
-                    keyPrefix + email)) {
+        for (Map.Entry<String, String> recipient : recipients.entrySet()) {
+            String email = recipient.getKey();
+            if (notificationService.enqueueOnceFromTemplate(NotificationType.LESSON_REMINDER, email,
+                    recipient.getValue(), values, keyPrefix + email)) {
                 created++;
             }
         }

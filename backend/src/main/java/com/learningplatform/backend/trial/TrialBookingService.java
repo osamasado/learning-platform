@@ -1,6 +1,7 @@
 package com.learningplatform.backend.trial;
 
 import java.time.Instant;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,12 +38,10 @@ public class TrialBookingService {
         booking.setCreatedAt(Instant.now());
         trialBookingRepository.save(booking);
 
-        String subject = "New trial lesson request: " + course.getSlug();
-        String body = "Full name: " + request.fullName() + "\n"
-                + "Email: " + request.email() + "\n"
-                + "Course: " + course.getSlug() + "\n"
-                + "Message: " + (request.message() == null || request.message().isBlank()
-                        ? "(none)" : request.message());
-        notificationService.enqueue(NotificationType.TRIAL_BOOKING, request.email(), subject, body);
+        notificationService.enqueueStaff(NotificationType.TRIAL_BOOKING, request.email(), Map.of(
+                "fullName", request.fullName(),
+                "email", request.email(),
+                "courseSlug", course.getSlug(),
+                "message", request.message() == null || request.message().isBlank() ? "(none)" : request.message()));
     }
 }

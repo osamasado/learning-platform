@@ -1,17 +1,15 @@
 package com.learningplatform.backend.notification;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-/** Thin timer around {@link NotificationDeliveryService}; disable with {@code app.notifications.enabled=false}. */
+/** Thin timer around {@link NotificationDeliveryService}; the service skips a run while the worker is switched off. */
 @Component
 @RequiredArgsConstructor
 @Slf4j
-@ConditionalOnProperty(name = "app.notifications.enabled", havingValue = "true", matchIfMissing = true)
 class NotificationDeliveryScheduler {
 
     private final NotificationDeliveryService deliveryService;
