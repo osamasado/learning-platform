@@ -92,9 +92,11 @@ Each of these is written up individually in `Documentation/tasks/`.
   Phase 7 demo API.
 - **No CMS admin UI.** Articles and courses can't be edited through the product — only through Flyway
   migrations.
-- **No email is actually sent yet.** Trial bookings and contact messages are persisted (`trial_bookings`
-  and a generic `notifications` table), but nothing delivers the `pending` notifications — that's
-  Phase 8 (no SMTP credentials exist to build against yet).
+- **Email delivery is built but unverified against a real mail server.** Trial bookings, contact
+  messages and other events are queued in the `notifications` table, and a worker (`NotificationDeliveryService`,
+  issue #101) sends the `pending` rows. By default (`app.notifications.sender=log`) it only logs them; the
+  `smtp` sender needs `spring.mail.*` and `app.notifications.*` settings (see `application-prod.properties`)
+  and has never been run against a real SMTP server. Templates are not localized yet.
 - **No Arabic/German translations yet** — the demo is English-only; the `course_translations`/
   `article_translations` tables exist and are populated, but the service layer hardcodes reading the
   `"en"` row only (issue #8).
